@@ -19,8 +19,8 @@
 
 ## 当前项目状态看板
 
-- **当前阶段**：`Phase 2 — art-pipeline 切图重映射与图像处理引擎`（进行中）
-- **已完成阶段**：`Phase 0`（规范与文档）、`Phase 1`（Monorepo + `@mechforge/rimworld-core` 6 品类 1.7 内核）
+- **当前阶段**：`Phase 3–5 — Web 美术工作室（含 6 大品类、互动切图重映射、实时合成预览与挂点拖拽）+ Node.js 后端`（进行中）
+- **已完成阶段**：`Phase 0`（规范与文档）、`Phase 1`（Monorepo + `@mechforge/rimworld-core`）、`Phase 2`（`@mechforge/art-pipeline` + 5 套多视图测试夹具）
 - **Git 追踪状态**：
   - 主分支：`main`
   - 远程仓库：`https://github.com/BaiTian6641/MechForge.git`（本地追踪，按需由用户决定推送时机）

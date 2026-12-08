@@ -8,6 +8,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./node": {
+      "types": "./src/node-png.ts",
+      "default": "./src/node-png.ts"
     }
   },
   "scripts": {
