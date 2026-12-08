@@ -19,8 +19,13 @@
 
 ## 当前项目状态看板
 
-- **当前阶段**：`Phase 3–5 — Web 美术工作室（含 6 大品类、互动切图重映射、实时合成预览与挂点拖拽）+ Node.js 后端`（进行中）
-- **已完成阶段**：`Phase 0`（规范与文档）、`Phase 1`（Monorepo + `@mechforge/rimworld-core`）、`Phase 2`（`@mechforge/art-pipeline` + 5 套多视图测试夹具）
+- **当前阶段**：`Phase 6 — 跨平台桌面应用打包（Electron/Tauri）与实机 RimWorld 1.7 最终抽检`（待启动）
+- **已完成阶段**：
+  - `Phase 0`（规范调研与文档体系）
+  - `Phase 1`（Monorepo + `@mechforge/rimworld-core` 6 品类 1.7 内核）
+  - `Phase 2`（`@mechforge/art-pipeline` 切图重映射与 Mask 算法 + 5 套多视图测试夹具）
+  - `Phase 3 & Phase 4`（`apps/web` 全 6 品类工作室、互动切图重映射、实时染色与可拖拽炮塔/武器挂点，内置浏览器 E2E 验收通过）
+  - `Phase 5`（`apps/server` Fastify + `sharp` 本地后端、Mask 遮罩画笔/魔棒工坊、`About/Preview.png` 合成器、高级 XML 覆盖、离线 `CatalogSnapshot` 导入）
 - **Git 追踪状态**：
   - 主分支：`main`
   - 远程仓库：`https://github.com/BaiTian6641/MechForge.git`（本地追踪，按需由用户决定推送时机）
