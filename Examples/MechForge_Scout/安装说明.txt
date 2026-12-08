@@ -1,0 +1,7 @@
+将本目录完整复制到 RimWorld/Mods 下，然后在游戏模组列表启用。
+加载顺序：Core → Biotech → Harmony → Fortified Features Framework → DMS2 → 本 Mod。
+按各依赖自身的排序规则安排 Harmony / DLC；本 Mod 必须位于 DMS2 之后。
+不能同时启用旧 DMS 与 DMS2，它们共用包 ID。
+孕育配方沿用原模板的研究与孕育舱限制；无配方模板需开发者模式生成。
+导出为新的机械体，不替换原版 DMS 机械体。改动后需重启游戏。
+贴图预览不是游戏渲染，动态炮塔、着色器、动画应在游戏中确认。

@@ -1,0 +1,81 @@
+13:06:06  WARN [Steamworks.NET] SteamAPI.Init() failed. Possible causes: Steam client not running, launched from outside Steam without steam_appid.txt in place, running with different privileges than Steam client (e.g. "as administrator")
+13:06:07  WARN Bundled Vulkan loader missing at 'D:\Game\rimcrowMCP安装包\MechForge\game-test\Game\vulkan\vulkan-1.dll'.
+13:06:07    at Waylith.Graphics.VulkanStartup.SelectWindowsLoader(String bundledPath) [0x63]
+13:06:07    at Waylith.Graphics.VulkanStartup.Prepare(EngineApplicationOptions options) [0x163]
+13:06:07    at Waylith.EngineApplication..ctor(EngineApplicationOptions options) [0x17D]
+13:06:07    at RimWorldWaylith.Program.Main(String[] args) [0x216]
+13:06:07  INFO Vulkan loader: system 'C:\Windows\system32\vulkan-1.dll' (file version 1.4.341.0, system 1.4.341.0, bundled missing).
+13:06:07  INFO Vulkan binding is using the system loader.
+13:06:07  WARN [General] [Loader Message] windows_read_data_files_in_registry: Registry lookup failed to get layer manifest files.
+Objects: 1
+    [0] VkInstance 0x19ad6550e00
+13:06:07    at Waylith.Graphics.GraphicsDevice+<>c.<.cctor>b__133_1(String s) [0x0]
+13:06:07    at Waylith.Graphics.GraphicsDevice.DebugUtilsCallback(VkDebugUtilsMessageSeverityFlagsEXT messageSeverity, VkDebugUtilsMessageTypeFlagsEXT messageTypes, VkDebugUtilsMessengerCallbackDataEXT* pCallbackData, Void* pUserData) [0x14A]
+13:06:07    at Brutal.VulkanApi.Vulkan+PInvoke.vkCreateInstance(VkInstanceCreateInfo* pCreateInfo, VkAllocationCallbacks* pAllocator, VkInstance* pInstance) [0x0]
+13:06:07    at Brutal.VulkanApi.Vulkan+PInvoke.vkCreateInstance(VkInstanceCreateInfo* pCreateInfo, VkAllocationCallbacks* pAllocator, VkInstance* pInstance) [0x0]
+13:06:07    at Brutal.VulkanApi.Instance..ctor(CreateInfo createInfo) [0x2DA]
+13:06:07    at Waylith.Graphics.GraphicsDevice.CreateInstance(String applicationName, String engineName, IReadOnlyList`1 windowExtensions, Boolean disallowFullscreenExclusive) [0x2CD]
+13:06:07    at Waylith.EngineApplication.OnPlatformStarted(IPlatform platform) [0x102]
+13:06:07    at Waylith.EngineApplication+PlatformHandler.Waylith.Windowing.IApplicationHandler.OnStarted(IPlatform platform) [0x0]
+13:06:07    at Waylith.Windowing.Core.PlatformBase.StartApplication(IApplicationHandler application) [0x15] in D:\Workspaces\rimworld-builds\RimWorldWaylith\Engine\Waylith.Windowing\Core\PlatformBase.Loop.cs:52
+13:06:07    at RimWorldWaylith.Program.Main(String[] args) [0x216]
+13:06:07  INFO GPU [0] 'NVIDIA GeForce RTX 5080 Laptop GPU' (DiscreteGpu, Vulkan 1.4.351, driver NvidiaProprietaryKHR 'NVIDIA' '616.87', 16003 MB device-local, uuid CA2D98F37DD7213A4C64FE065408F2E3) - usable (score 288230376151777279).
+13:06:07  INFO Selected GPU 'NVIDIA GeForce RTX 5080 Laptop GPU' (driver NvidiaProprietaryKHR 'NVIDIA' '616.87') - best automatic match of 1 device(s).
+13:06:07  INFO Vulkan Video decode enabled on queue family 3.
+13:06:07  INFO Effective Vulkan version 1.2.0 (instance 1.2.0, device 1.4.351).
+13:06:07  INFO Fullscreen exclusive disallowed, swapchains will be created with VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT.
+13:06:07  INFO GPU crash diagnostics: submit tracking on, breadcrumbs BufferMarker, device fault reports on, address binding history on.
+13:06:07  INFO VK_EXT_memory_budget enabled, VRAM budget figures are driver-reported.
+13:06:08  INFO Textures are uploaded to heap index 0 (15.63 GiB). Under pressure GameTextures get moved to memory type 0 (heap 1).
+13:06:08  INFO Textures are uploaded to heap index 0 (15.63 GiB) and upload on-demand. Under pressure, least-recently used ones are evicted to the disk cache, if possible, or get moved to memory type 0 (heap 1) if not.
+13:06:08  INFO GpuProbe: completed in 53 ms. GPU probe: 40175 GFLOP/s (sat @ 1048576 threads), 761.8 GB/s -> compute 38.78x, bandwidth 10.64x, overall 20.31x (High)
+13:06:08  INFO Command line arguments: -savedatafolder=D:\Game\rimcrowMCP安装包\MechForge\game-test\Baseline
+13:06:08  WARN [Steamworks.NET] SteamAPI.Init() failed. Possible causes: Steam client not running, launched from outside Steam without steam_appid.txt in place, running with different privileges than Steam client (e.g. "as administrator")
+13:06:08    at Verse.Log.Warning(String text) [0x19]
+13:06:08    at Verse.Steam.SteamManager.InitIfNeeded() [0x75]
+13:06:08    at Verse.Root.CheckGlobalInit() [0x5D]
+13:06:08    at Verse.Root.Start() [0xF]
+13:06:08    at Verse.Root_Entry.Start() [0x0]
+13:06:08    at .InvokeMessageMethod_Verse.Root_Entry.Start(Closure , Object ) [0xFFFFFFFF]
+13:06:08    at Waylith.UnityCompat.UnityWorld.InvokeMessage(UnityComponentState component, UnityMessageType messageType) [0x2A]
+13:06:08    at Waylith.UnityCompat.UnityWorld.FlushPendingStart() [0x9E]
+13:06:08    at Waylith.UnityCompat.UnityWorld.Update(UnityFrame& frame) [0x17]
+13:06:08    at Waylith.UnityCompat.UnityRuntime.Update(Single deltaTime, Single elapsedTime) [0x19]
+13:06:08    at RimWorldWaylith.Bootstrap+<>c__DisplayClass21_0.<Initialize>b__4() [0x7A]
+13:06:08    at Waylith.EngineApplication.RunFrame() [0x5DC]
+13:06:08    at Waylith.EngineApplication.OnPlatformUpdate(IPlatform platform) [0x43]
+13:06:08    at Waylith.EngineApplication+PlatformHandler.Waylith.Windowing.IApplicationHandler.OnUpdate(IPlatform platform) [0x0]
+13:06:08    at Waylith.Windowing.Core.PlatformBase.DeliverUpdate() [0x6] in D:\Workspaces\rimworld-builds\RimWorldWaylith\Engine\Waylith.Windowing\Core\PlatformBase.Loop.cs:143
+13:06:08    at Waylith.Windowing.Core.PlatformBase.Iterate() [0x58] in D:\Workspaces\rimworld-builds\RimWorldWaylith\Engine\Waylith.Windowing\Core\PlatformBase.Loop.cs:194
+13:06:08    at RimWorldWaylith.Program.Main(String[] args) [0x216]
+13:06:08  INFO RimWorld 1.7.5028 rev893
+13:06:08  INFO Save data folder overridden to D:\Game\rimcrowMCP安装包\MechForge\game-test\Baseline
+Harmony Mod experimental direct method-body provider registered
+13:06:10  INFO Harmony Mod v3.0.4.0; Harmony library v3.0.0.0-rc.7
+13:06:10  INFO Harmony runtime-body provider: priority=0, tracked=3, applied=3, detached=0, broken=0
+13:06:17  WARN Translation data for language English has 189 errors. Generate translation report for more info.
+13:06:17    at Verse.Log.Warning(String text) [0x19]
+13:06:17    at Verse.LoadedLanguage.InjectIntoData_AfterImpliedDefs() [0x89]
+13:06:17    at Verse.PlayDataLoader+<>c.<DoPlayLoad>b__4_3() [0xA]
+13:06:17    at Verse.LongEventHandler.ExecuteToExecuteWhenFinished() [0x71]
+13:06:17    at Verse.LongEventHandler.UpdateCurrentAsynchronousEvent() [0x8C]
+13:06:17    at Verse.LongEventHandler.LongEventsUpdate(Boolean& sceneChanged) [0x29]
+13:06:17    at Verse.Root.Update() [0x33]
+13:06:17    at Verse.Root_Entry.Update() [0x0]
+13:06:17    at .InvokeMessageMethod_Verse.Root_Entry.Update(Closure , Object ) [0xFFFFFFFF]
+13:06:17    at Waylith.UnityCompat.UnityWorld.InvokeMessage(UnityComponentState component, UnityMessageType messageType) [0x2A]
+13:06:17    at Waylith.UnityCompat.UnityWorld.InvokeMessagesForActiveBehaviours(UnityMessageType messageType) [0x4D]
+13:06:17    at Waylith.UnityCompat.UnityWorld.Update(UnityFrame& frame) [0x34]
+13:06:17    at Waylith.UnityCompat.UnityRuntime.Update(Single deltaTime, Single elapsedTime) [0x19]
+13:06:17    at RimWorldWaylith.Bootstrap+<>c__DisplayClass21_0.<Initialize>b__4() [0x7A]
+13:06:17    at Waylith.EngineApplication.RunFrame() [0x5DC]
+13:06:17    at Waylith.EngineApplication.OnPlatformUpdate(IPlatform platform) [0x43]
+13:06:17    at Waylith.EngineApplication+PlatformHandler.Waylith.Windowing.IApplicationHandler.OnUpdate(IPlatform platform) [0x0]
+13:06:17    at Waylith.Windowing.Core.PlatformBase.DeliverUpdate() [0x6] in D:\Workspaces\rimworld-builds\RimWorldWaylith\Engine\Waylith.Windowing\Core\PlatformBase.Loop.cs:143
+13:06:17    at Waylith.Windowing.Core.PlatformBase.Iterate() [0x58] in D:\Workspaces\rimworld-builds\RimWorldWaylith\Engine\Waylith.Windowing\Core\PlatformBase.Loop.cs:194
+13:06:17    at RimWorldWaylith.Program.Main(String[] args) [0x216]
+13:06:18  INFO [Fortified] Features: 0/3 enabled
+  - FFF_Feature_Missiles
+  - FFF_Feature_SeaPlatform
+  - FFF_Feature_WorldFlight
+13:06:24  INFO [Fortified] 涂装着色器加载成功 Fortified/StandardPaintable

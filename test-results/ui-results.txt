@@ -1,0 +1,6 @@
+Templates: 52
+Basic controls: 43
+Appearance controls: 6
+Module controls: 20
+Definition tree: 1
+Preview loaded: True

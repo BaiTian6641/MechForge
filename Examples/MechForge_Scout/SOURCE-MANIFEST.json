@@ -1,0 +1,57 @@
+[
+  {
+    "role": "\u673A\u68B0\u4F53",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7\\Defs\\Things_Race\\Races_Automatroid_Light.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / BaseMechRace_Hyrax",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7\\Defs\\Things_Race\\Races_Automatroid_Light.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / BaseAutomatroidRace",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7\\Defs\\Things_Race\\Races_Automatroid_Base.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / BaseMechanoid",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Data\\Core\\Defs\\ThingDefs_Races\\Races_Mechanoid.xml",
+    "mod": "Ludeon.RimWorld"
+  },
+  {
+    "role": "\u7EE7\u627F / BasePawn",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Data\\Core\\Defs\\ThingDefs_Races\\Races_Animal_Base.xml",
+    "mod": "Ludeon.RimWorld"
+  },
+  {
+    "role": "\u751F\u6210\u4E0E\u5916\u89C2",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7\\Defs\\Things_Race\\Races_Automatroid_Light.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / BaseAutomatroidKind",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7\\Defs\\Things_Race\\Races_Automatroid_Base.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / BaseMechanoidKind",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Data\\Core\\Defs\\ThingDefs_Races\\Races_Mechanoid.xml",
+    "mod": "Ludeon.RimWorld"
+  },
+  {
+    "role": "\u5B55\u80B2\u914D\u65B9",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7/Biotech\\Defs\\DMS_Recipes_MechGestator_Light.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / DMS_MediumMechanoidRecipe",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Mods\\RW17_3819799478\\1.7/Biotech\\Defs\\DMS_Recipes_MechGestator_Base.xml",
+    "mod": "Aoba.DeadManSwitch.Core"
+  },
+  {
+    "role": "\u7EE7\u627F / BaseMechanoidRecipe",
+    "source": "D:\\Game\\STEAM\\steamapps\\common\\RimWorld\\Data\\Biotech\\Defs\\RecipeDefs\\Recipes_MechGestator_Light.xml",
+    "mod": "Ludeon.RimWorld.Biotech"
+  }
+]

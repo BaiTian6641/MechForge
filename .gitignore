@@ -1,0 +1,43 @@
+# macOS & Windows OS artifacts
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+
+# Node.js / Web / TypeScript
+node_modules/
+dist/
+build/
+out/
+coverage/
+.vite/
+.turbo/
+.cache/
+*.tsbuildinfo
+
+# Desktop packaging (Electron / Tauri)
+release/
+src-tauri/target/
+
+# .NET legacy build intermediates
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Logs & local environment
+*.log
+!test-results/*.log
+.env
+.env.local
+.env.*.local
+
+# Temporary exports & local user settings
+paths.json
+startup-error.txt
+ui-test-error.txt
+exports/
+tmp/

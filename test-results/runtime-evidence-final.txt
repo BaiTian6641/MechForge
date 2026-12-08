@@ -1,0 +1,7 @@
+2026-12-08T05:15:02.9481123Z DEFS_PASS race=MF_CustomHyrax kind=MF_CustomHyrax recipe=MF_CustomHyrax_Gestate body=DMS_Caterpillar comps=9
+2026-12-08T05:15:02.9486087Z SAVE_DATA=D:\Game\rimcrowMCP安装包\MechForge\game-test\SaveData
+2026-12-08T05:15:02.9660252Z ALL_TEMPLATES_CONFIG 52 errors=0 
+2026-12-08T05:15:09.0985652Z QUICKSTART=True
+2026-12-08T05:15:15.6969818Z MAP_SPAWN_PASS MF_CustomHyrax51372 comps=9 health=1 speed=5.25 faction=PlayerColony
+2026-12-08T05:15:17.0935307Z TICK_PASS 240 spawned=True alive=True comps=Verse.CompAttachBase,RimWorld.CompMechanoid,RimWorld.CompWakeUpDormant,RimWorld.CompOverseerSubject,RimWorld.CompMechRepairable,Fortified.CompDeadManSwitch,Fortified.CompInteracte,Fortified.CompPaintable,Fortified.CompVehicleWeapon
+2026-12-08T05:15:17.5682221Z SAVE_PASS True

@@ -1,0 +1,4 @@
+Game: 1.7.5028 rev893
+DMS: D:\Game\STEAM\steamapps\common\RimWorld\Mods\RW17_3819799478
+Static validation only; in-game verification required.
+[说明] 此处为静态检查：不等同于游戏加载、技能行为、战斗或存档测试。自定义 C# 行为仍须编写和编译程序集。
