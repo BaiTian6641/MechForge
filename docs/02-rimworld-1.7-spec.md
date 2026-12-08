@@ -15,7 +15,7 @@
 | 目录加载 | `LoadFolders.xml` 路径解析更严格，使用 `<v1.7>` 节点；**macOS 隐藏文件 `._*` 与 `.DS_Store` 可能干扰加载** | 导出目录与 ZIP 必须强制过滤 `.DS_Store`、`._*`、`Thumbs.db`；统一使用正斜杠 `/` 与 UTF-8 文件名 |
 | 着色器体系 | 原版着色器迁入 `ShaderDefs`（`Shaders.Map.xml` / `Shaders.World.xml`），旧 Unity 自定义着色器失效 | 默认仅使用官方安全 `ShaderTypeDef`：`Cutout`、`CutoutComplex`、`Transparent`、`MetaOverlay` |
 | 贴图格式 | 1.6/1.7 原生支持 `.png` 与合规 `.dds`（旧版 RimPy 生成的 DDS 会紫块报错） | **首版默认输出标准 32-bit RGBA `.png`**（无损、100% 安全），后续可选增加合规 BC7 DDS 导出器 |
-| XML 与 Def 诊断 | 1.7 启动校验日志更严格；`ThingDef` 的 `defName` **严禁以数字结尾**（会影响 RimWorld ID 解析） | 校验器强制正则：`^[A-Za-z][A-Za-z0-9_]*[A-Za-z_]$`（对 `ThingDef` 拦截末尾数字） |
+| XML 与 Def 诊断 | 1.7 启动校验日志更严格；`ThingDef` 的 `defName` **严禁以数字结尾**；1.6+ 起动物 `<wildness>` 从 `<race>` 迁至 `<statBases><Wildness>`；`BaseMechanoid` 需显式补齐 `intelligence`/`thinkTreeMain` | 校验器强制拦截末尾数字与 V09 废弃字段；生成器严格输出 1.7 规范节点 |
 
 ---
 
@@ -194,3 +194,4 @@ RimWorld 1.5+ / 1.7 统一推荐使用 `<drawData>` 定义分方向偏移、缩�
 | V06 | ERROR | 所有输出路径防越界（无 `..`、无绝对路径、无 `._*`/`.DS_Store`）与有效 PNG 头/尺寸检查 | 跨平台无 WPF 依赖校验 |
 | V07 | WARNING | 贴图尺寸非正方形或超过 `1024×1024`、同组四向贴图分辨率不一致、未设置 `Preview.png` | 提前暴露美术规范隐患 |
 | V08 | WARNING | 服装仅配置了部分 `BodyType`（提示缺失体型将回退或错位） | 面向服装品类的专属提示 |
+| V09 | ERROR | 1.7 破坏性变更检测：拦截 `<race><wildness>`、错放在 `<graphicData>` 内的 `<equippedAngleOffset>` 与 `_south_m` 后缀拼错 | 提前拦截高发 RimWorld 1.6+/1.7 红字报错 |

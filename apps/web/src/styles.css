@@ -312,6 +312,8 @@ button.btn-danger:hover:not(:disabled) {
   min-height: 0;
   background: var(--bg-canvas);
   overflow: hidden;
+  container-type: inline-size;
+  container-name: stage;
 }
 
 .preview-dock {
@@ -364,6 +366,8 @@ button.btn-danger:hover:not(:disabled) {
   border-color: rgba(34, 184, 160, 0.55);
 }
 .asset-row-title {
+  display: block;
+  width: 100%;
   font-size: var(--fs-body);
   font-weight: 500;
   overflow: hidden;
@@ -371,6 +375,8 @@ button.btn-danger:hover:not(:disabled) {
   white-space: nowrap;
 }
 .asset-row-meta {
+  display: block;
+  width: 100%;
   font-size: var(--fs-sm);
   color: var(--text-muted);
   overflow: hidden;
@@ -562,17 +568,33 @@ button.btn-danger:hover:not(:disabled) {
   margin: 0 auto;
 }
 
+@container stage (max-width: 640px) {
+  .export-cover-grid,
+  .mask-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Medium split-screen desktop (keep 3-column studio without stacking) */
 @media (max-width: 1280px) and (min-width: 921px) {
   .workspace-grid {
-    grid-template-columns: 228px minmax(0, 1fr) 316px;
+    grid-template-columns: 224px minmax(0, 1fr) 316px;
   }
   .slicer-layout {
     grid-template-columns: minmax(0, 1fr) 276px;
   }
   .topbar {
-    gap: 10px;
-    padding: 0 12px;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .topbar-nav {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .topbar .segmented button,
+  .topbar-actions button {
+    padding: 5px 8px;
+    gap: 4px;
   }
   .brand-sub {
     display: none;

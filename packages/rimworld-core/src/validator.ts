@@ -138,9 +138,10 @@ export function validateProject(
     }
     seenDefNames.add(asset.defName);
 
-    // Custom XML syntax check
+    // Custom XML syntax & RimWorld 1.7 breaking-change linter (V08 / V09)
     if (asset.customXmlOverride && asset.customXmlOverride.trim().length > 0) {
-      const xmlCheck = XMLValidator.validate(asset.customXmlOverride);
+      const rawXml = asset.customXmlOverride;
+      const xmlCheck = XMLValidator.validate(rawXml);
       if (xmlCheck !== true) {
         findings.push({
           code: 'V08',
@@ -148,6 +149,8 @@ export function validateProject(
           assetId: asset.id,
           message: `自定义 XML 语法错误（第 ${xmlCheck.err.line} 行）：${xmlCheck.err.msg}`,
         });
+      } else {
+        lintRimWorld17Xml(rawXml, asset, findings);
       }
     }
 
@@ -260,6 +263,38 @@ export function validateProject(
   }
 
   return findings;
+}
+
+function lintRimWorld17Xml(rawXml: string, asset: ModAsset, findings: ValidationFinding[]): void {
+  // V09a: RimWorld 1.6+ / 1.7 moved <wildness> out of <race> into <statBases><Wildness>
+  if (/<race>[\s\S]*?<wildness>[\s\S]*?<\/race>/i.test(rawXml)) {
+    findings.push({
+      code: 'V09',
+      level: 'error',
+      assetId: asset.id,
+      message: `${asset.defName}: 检测到已废弃的 <race><wildness>（RimWorld 1.6+/1.7 会报红字错误）。`,
+      suggestion: '请移至 <statBases><Wildness>...</Wildness></statBases>（注意首字母大写 W）。',
+    });
+  }
+  // V09b: <equippedAngleOffset> must be a direct child of <ThingDef>, not inside <graphicData>
+  if (/<graphicData>[\s\S]*?<equippedAngleOffset>[\s\S]*?<\/graphicData>/i.test(rawXml)) {
+    findings.push({
+      code: 'V09',
+      level: 'error',
+      assetId: asset.id,
+      message: `${asset.defName}: <equippedAngleOffset> 错放在 <graphicData> 内部。`,
+      suggestion: '请将其移出 <graphicData>，作为 <ThingDef> 的直接子节点。',
+    });
+  }
+  // V09c: RimWorld multi-direction mask filename suffix typo check (_south_m -> _southm)
+  if (/_(south|east|north|west)_m\b/i.test(rawXml)) {
+    findings.push({
+      code: 'V09',
+      level: 'warning',
+      assetId: asset.id,
+      message: `${asset.defName}: 检测到 _south_m 等带多余下划线的遮罩路径，RimWorld 规范应为 _southm。`,
+    });
+  }
 }
 
 function validateCategoryNumbers(asset: ModAsset, findings: ValidationFinding[]): void {

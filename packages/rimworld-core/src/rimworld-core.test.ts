@@ -10,6 +10,8 @@ import {
   generateAssetDefsXml,
   generateLoadFoldersXml,
   getTextureSlots,
+  packProjectArchive,
+  unpackProjectArchive,
   validateProject,
   type AssetCategory,
   type ModProject,
@@ -65,14 +67,72 @@ describe('@mechforge/rimworld-core (RimWorld 1.7)', () => {
     expect(about).not.toContain('AOBA.Framework');
   });
 
-  it('places equippedAngleOffset as direct child of ThingDef for weapons', () => {
+  it('places equippedAngleOffset as direct child of ThingDef with weaponClasses and soundInteract', () => {
     const project = createDefaultProject();
     const weapon = createDefaultAsset('weapon', 'MF_Katana', '脉冲太刀');
     weapon.config.equippedAngleOffset = -45;
     const xml = generateAssetDefsXml(weapon, project);
-    expect(xml).toContain('</graphicData>\n    <statBases>');
+    expect(xml).toContain('</graphicData>\n    <soundInteract>Interact_Rifle</soundInteract>\n    <statBases>');
     expect(xml).toContain('\n    <equippedAngleOffset>-45</equippedAngleOffset>');
+    expect(xml).toContain('<weaponClasses>\n      <li>RangedLight</li>\n    </weaponClasses>');
     expect(xml).toContain('ParentName="BaseBullet"');
+  });
+
+  it('emits RimWorld 1.7 compliant Mechanoid, Animal (statBases/Wildness + dessicated), and Turret XMLs', () => {
+    const project = createDefaultProject();
+
+    const mech = createDefaultAsset('mechanoid', 'MF_AuditBot');
+    const mechXml = generateAssetDefsXml(mech, project);
+    expect(mechXml).toContain('<intelligence>ToolUser</intelligence>');
+    expect(mechXml).toContain('<thinkTreeMain>Mechanoid</thinkTreeMain>');
+    expect(mechXml).toContain('<def>MechanoidFullyFormed</def>');
+    expect(mechXml).toContain('<butcherProducts>');
+    expect(mechXml).toContain('<allowInMechClusters>false</allowInMechClusters>');
+
+    const animal = createDefaultAsset('animal', 'MF_AuditLynx');
+    const animalXml = generateAssetDefsXml(animal, project);
+    // RimWorld 1.6+/1.7: Wildness MUST live under <statBases>, NEVER <race><wildness>
+    expect(animalXml).toContain('<Wildness>0.55</Wildness>');
+    expect(animalXml).not.toContain('<wildness>');
+    expect(animalXml).toContain('<dessicatedBodyGraphicData>');
+    expect(animalXml).toContain('<trainability>Intermediate</trainability>');
+
+    const turret = createDefaultAsset('building', 'MF_AuditTurret');
+    const turretXml = generateAssetDefsXml(turret, project);
+    expect(turretXml).toContain('<thingClass>Building_TurretGun</thingClass>');
+    expect(turretXml).toContain('<drawerType>MapMeshAndRealTime</drawerType>');
+    expect(turretXml).toContain('<tickerType>Normal</tickerType>');
+    expect(turretXml).toContain('<ShootingAccuracyTurret>0.96</ShootingAccuracyTurret>');
+    expect(turretXml).toContain('ParentName="BaseWeaponTurret"');
+  });
+
+  it('catches RimWorld 1.6+/1.7 breaking XML pitfalls with V09 linter on custom overrides', () => {
+    const animal = createDefaultAsset('animal', 'MF_BadLegacyAnimal');
+    animal.customXmlOverride = `<Defs><ThingDef ParentName="AnimalThingBase"><defName>MF_BadLegacyAnimal</defName><graphicData><texPath>Foo/Bar_south_m</texPath><equippedAngleOffset>-45</equippedAngleOffset></graphicData><race><wildness>0.5</wildness></race></ThingDef></Defs>`;
+    const project: ModProject = { ...createDefaultProject(), assets: [animal] };
+    const findings = validateProject(project, { requireTextures: false });
+    expect(findings.some((f) => f.code === 'V09' && f.level === 'error' && f.message.includes('wildness'))).toBe(true);
+    expect(findings.some((f) => f.code === 'V09' && f.level === 'error' && f.message.includes('equippedAngleOffset'))).toBe(true);
+    expect(findings.some((f) => f.code === 'V09' && f.level === 'warning' && f.message.includes('_southm'))).toBe(true);
+  });
+
+  it('roundtrips lossless .rwforge.zip project archive with sources, masks, overrides, and cover', async () => {
+    const project = createDefaultProject();
+    const packed = await packProjectArchive({
+      project,
+      sheets: [{ id: 'sh1', fileName: 'demo.png', width: 256, height: 256, slices: [] }],
+      sources: [{ id: 'sh1', pngBytes: VALID_1X1_PNG }],
+      masks: [{ key: 'mch1::mech.stage0.south_m', pngBytes: VALID_1X1_PNG }],
+      overrides: [{ key: 'mch1::mech.stage0.south', pngBytes: VALID_1X1_PNG }],
+      coverPngBytes: VALID_1X1_PNG,
+    });
+    const unpacked = await unpackProjectArchive(packed);
+    expect(unpacked.project.metadata.packageId).toBe(project.metadata.packageId);
+    expect(unpacked.sheets).toHaveLength(1);
+    expect(unpacked.sources[0]?.pngBytes).toEqual(VALID_1X1_PNG);
+    expect(unpacked.masks[0]?.key).toBe('mch1::mech.stage0.south_m');
+    expect(unpacked.overrides[0]?.key).toBe('mch1::mech.stage0.south');
+    expect(unpacked.coverPngBytes).toEqual(VALID_1X1_PNG);
   });
 
   it('uses RimWorld _southm.png (no extra underscore) for CutoutComplex Graphic_Multi masks', () => {

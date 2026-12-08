@@ -178,10 +178,24 @@ export function ParametersStage() {
         {/* Category-specific fields */}
         {asset.category === 'weapon' && <WeaponForm assetId={asset.id} cfg={asset.config as WeaponConfig} onChange={updateAssetConfig} />}
         {asset.category === 'apparel' && <ApparelForm assetId={asset.id} cfg={asset.config as ApparelConfig} onChange={updateAssetConfig} toggleInList={toggleInList} />}
-        {asset.category === 'building' && <BuildingForm assetId={asset.id} cfg={asset.config as BuildingConfig} onChange={updateAssetConfig} />}
+        {asset.category === 'building' && (
+          <BuildingForm
+            assetId={asset.id}
+            cfg={asset.config as BuildingConfig}
+            onChange={updateAssetConfig}
+            onGraphicChange={(gc) => updateAsset(asset.id, { graphicClass: gc })}
+          />
+        )}
         {asset.category === 'mechanoid' && <MechanoidForm assetId={asset.id} cfg={asset.config as MechanoidConfig} onChange={updateAssetConfig} toggleInList={toggleInList} />}
         {asset.category === 'animal' && <AnimalForm assetId={asset.id} cfg={asset.config as AnimalConfig} onChange={updateAssetConfig} />}
-        {asset.category === 'item' && <ItemForm assetId={asset.id} cfg={asset.config as ItemConfig} onChange={updateAssetConfig} />}
+        {asset.category === 'item' && (
+          <ItemForm
+            assetId={asset.id}
+            cfg={asset.config as ItemConfig}
+            onChange={updateAssetConfig}
+            onGraphicChange={(gc) => updateAsset(asset.id, { graphicClass: gc })}
+          />
+        )}
       </div>
     </div>
   );
@@ -394,7 +408,27 @@ function ApparelForm({
                     : sub === 'hat'
                       ? 'HatMakeableBase'
                       : 'ApparelNoQualityBase';
-              onChange(assetId, { subtype: sub, parentName: parent });
+              const layers =
+                sub === 'hat'
+                  ? ['Overhead']
+                  : sub === 'utility'
+                    ? ['Belt']
+                    : sub === 'clothing'
+                      ? ['OnSkin']
+                      : ['Middle', 'Shell'];
+              const bodyPartGroups =
+                sub === 'hat'
+                  ? ['FullHead']
+                  : sub === 'utility'
+                    ? ['Waist']
+                    : ['Torso', 'Shoulders', 'Arms'];
+              onChange(assetId, {
+                subtype: sub,
+                parentName: parent,
+                layers,
+                bodyPartGroups,
+                renderUtilityAsPack: sub === 'utility',
+              });
             }}
           >
             <option value="clothing">常规衣物 (ApparelMakeableBase)</option>
@@ -530,10 +564,12 @@ function BuildingForm({
   assetId,
   cfg,
   onChange,
+  onGraphicChange,
 }: {
   assetId: string;
   cfg: BuildingConfig;
   onChange: (id: string, patch: Record<string, unknown>) => void;
+  onGraphicChange: (gc: GraphicClass) => void;
 }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -546,9 +582,12 @@ function BuildingForm({
             onChange={(e) => {
               const sub = e.target.value as BuildingConfig['subtype'];
               const parent = sub === 'furniture' ? 'FurnitureBase' : 'BuildingBase';
+              if (sub === 'linked') onGraphicChange('Graphic_Linked');
+              else if (sub === 'turret') onGraphicChange('Graphic_Single');
               onChange(assetId, {
                 subtype: sub,
                 parentName: parent,
+                rotatable: sub === 'linked' || sub === 'turret' ? false : cfg.rotatable,
                 turret:
                   sub === 'turret'
                     ? cfg.turret ?? {
@@ -846,6 +885,72 @@ function MechanoidForm({
       </label>
 
       <div className="field">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <label>生命/涂装阶段（lifeStages，共 {cfg.lifeStages.length} 阶段）</label>
+          <button
+            type="button"
+            onClick={() =>
+              onChange(assetId, {
+                lifeStages: [
+                  ...cfg.lifeStages,
+                  {
+                    label: `战损阶段 ${cfg.lifeStages.length + 1}`,
+                    drawSize: cfg.lifeStages[0]?.drawSize ?? 1.45,
+                    color: [104, 94, 94],
+                    colorTwo: [180, 140, 80],
+                  },
+                ],
+              })
+            }
+          >
+            <Plus size={14} />
+            <span>添加生命阶段</span>
+          </button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {cfg.lifeStages.map((st, idx) => (
+            <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 36px', gap: 8 }}>
+              <input
+                type="text"
+                value={st.label}
+                onChange={(e) => {
+                  const next = cfg.lifeStages.map((item, i) =>
+                    i === idx ? { ...item, label: e.target.value } : item,
+                  );
+                  onChange(assetId, { lifeStages: next });
+                }}
+              />
+              <input
+                type="number"
+                step="0.05"
+                min="0.4"
+                value={st.drawSize}
+                title="drawSize"
+                onChange={(e) => {
+                  const next = cfg.lifeStages.map((item, i) =>
+                    i === idx ? { ...item, drawSize: Number(e.target.value) } : item,
+                  );
+                  onChange(assetId, { lifeStages: next });
+                }}
+              />
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={cfg.lifeStages.length <= 1}
+                style={{ padding: 6 }}
+                onClick={() => {
+                  const next = cfg.lifeStages.filter((_, i) => i !== idx);
+                  onChange(assetId, { lifeStages: next });
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
         <label>可执行工作类型（mechEnabledWorkTypes）</label>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
           {RIMWORLD_1_7_CONSTANTS.workTypes.map((w) => (
@@ -1100,6 +1205,43 @@ function AnimalForm({
           <span>掠食性 (predator)</span>
         </label>
       </div>
+
+      <div className="field">
+        <label>各生命阶段比例与雌雄异形贴图</label>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {cfg.lifeStages.map((st, idx) => (
+            <div key={idx} style={{ display: 'grid', gridTemplateColumns: '130px 90px 1fr', gap: 8, alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: 13 }}>{st.def}</span>
+              <input
+                type="number"
+                step="0.05"
+                min="0.4"
+                value={st.drawSize}
+                title="drawSize"
+                onChange={(e) => {
+                  const next = cfg.lifeStages.map((item, i) =>
+                    i === idx ? { ...item, drawSize: Number(e.target.value) } : item,
+                  );
+                  onChange(assetId, { lifeStages: next });
+                }}
+              />
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-primary)' }}>
+                <input
+                  type="checkbox"
+                  checked={st.hasFemaleVariant}
+                  onChange={(e) => {
+                    const next = cfg.lifeStages.map((item, i) =>
+                      i === idx ? { ...item, hasFemaleVariant: e.target.checked } : item,
+                    );
+                    onChange(assetId, { lifeStages: next });
+                  }}
+                />
+                <span>启用独立雌性贴图 (femaleGraphicData)</span>
+              </label>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
@@ -1108,10 +1250,12 @@ function ItemForm({
   assetId,
   cfg,
   onChange,
+  onGraphicChange,
 }: {
   assetId: string;
   cfg: ItemConfig;
   onChange: (id: string, patch: Record<string, unknown>) => void;
+  onGraphicChange: (gc: GraphicClass) => void;
 }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1121,7 +1265,17 @@ function ItemForm({
           <label>物品贴图模式</label>
           <select
             value={cfg.subtype}
-            onChange={(e) => onChange(assetId, { subtype: e.target.value })}
+            onChange={(e) => {
+              const sub = e.target.value as ItemConfig['subtype'];
+              onGraphicChange(
+                sub === 'resource_stack'
+                  ? 'Graphic_StackCount'
+                  : sub === 'random_variants'
+                    ? 'Graphic_Random'
+                    : 'Graphic_Single',
+              );
+              onChange(assetId, { subtype: sub });
+            }}
           >
             <option value="resource_stack">堆叠多档外观 (Graphic_StackCount)</option>
             <option value="single_item">单图物品 (Graphic_Single)</option>

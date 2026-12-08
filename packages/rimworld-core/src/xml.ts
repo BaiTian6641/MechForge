@@ -212,6 +212,7 @@ function buildWeaponDefs(asset: ModAsset<'weapon'>, modPrefix: string): XmlNode[
     el('label', asset.label),
     el('description', asset.description),
     el('graphicData', graphicChildren),
+    ...(cfg.subtype === 'ranged' ? [el('soundInteract', 'Interact_Rifle')] : []),
     el('statBases', statBases),
   ];
 
@@ -230,6 +231,9 @@ function buildWeaponDefs(asset: ModAsset<'weapon'>, modPrefix: string): XmlNode[
   if (cfg.weaponTags.length > 0) {
     thingChildren.push(el('weaponTags', cfg.weaponTags.map((t) => el('li', t))));
   }
+  thingChildren.push(
+    el('weaponClasses', [el('li', cfg.subtype === 'ranged' ? 'RangedLight' : 'Melee')]),
+  );
   if (cfg.researchPrerequisite) {
     thingChildren.push(
       el('recipeMaker', [el('researchPrerequisite', cfg.researchPrerequisite)]),
@@ -328,6 +332,14 @@ function buildApparelDefs(asset: ModAsset<'apparel'>, modPrefix: string): XmlNod
   if (cfg.tags.length > 0) {
     apparelChildren.push(el('tags', cfg.tags.map((t) => el('li', t))));
   }
+  apparelChildren.push(
+    el(
+      'defaultOutfitTags',
+      cfg.subtype === 'armor'
+        ? [el('li', 'Soldier')]
+        : [el('li', 'Worker'), el('li', 'Soldier')],
+    ),
+  );
 
   const thingChildren: XmlNode[] = [
     el('defName', asset.defName),
@@ -391,7 +403,16 @@ function buildBuildingDefs(asset: ModAsset<'building'>, modPrefix: string): XmlN
   ];
 
   if (cfg.subtype === 'turret') {
-    thingChildren.push(el('thingClass', 'Building_TurretGun'));
+    thingChildren.push(
+      el('thingClass', 'Building_TurretGun'),
+      el('drawerType', 'MapMeshAndRealTime'),
+      el('tickerType', 'Normal'),
+      el('stealable', false),
+      el('pathCost', 50),
+    );
+    if (cfg.turret) {
+      thingChildren.push(el('specialDisplayRadius', cfg.turret.range));
+    }
   }
 
   thingChildren.push(
@@ -414,6 +435,7 @@ function buildBuildingDefs(asset: ModAsset<'building'>, modPrefix: string): XmlN
       el('WorkToBuild', cfg.workToBuild),
       el('Beauty', cfg.beauty),
       el('Flammability', cfg.flammability),
+      ...(cfg.subtype === 'turret' ? [el('ShootingAccuracyTurret', 0.96)] : []),
     ]),
   );
 
@@ -470,12 +492,15 @@ function buildBuildingDefs(asset: ModAsset<'building'>, modPrefix: string): XmlN
           el('verbs', [
             el('li', [
               el('verbClass', 'Verb_Shoot'),
+              el('hasStandardCommand', true),
               el('defaultProjectile', bulletDefName),
               el('warmupTime', cfg.turret.warmupTime),
               el('range', cfg.turret.range),
               el('burstShotCount', cfg.turret.burstShotCount),
               el('ticksBetweenBurstShots', 8),
               el('soundCast', 'GunShotA'),
+              el('soundCastTail', 'GunTail_Light'),
+              el('muzzleFlashScale', 9),
             ]),
           ]),
         ],
@@ -519,11 +544,16 @@ function buildMechanoidDefs(asset: ModAsset<'mechanoid'>, modPrefix: string): Xm
   const defs: XmlNode[] = [];
 
   const raceChildren: XmlNode[] = [
+    el('intelligence', 'ToolUser'),
+    el('thinkTreeMain', 'Mechanoid'),
     el('body', cfg.bodyDef),
     el('baseBodySize', cfg.baseBodySize),
     el('baseHealthScale', cfg.baseHealthScale),
     el('mechWeightClass', cfg.mechWeightClass),
     el('mechFixedSkillLevel', cfg.mechFixedSkillLevel),
+    el('soundMeleeHitPawn', 'Pawn_Melee_MechanoidBash_HitPawn'),
+    el('soundMeleeHitBuilding', 'Pawn_Melee_MechanoidBash_HitBuilding'),
+    el('soundMeleeMiss', 'Pawn_Melee_MechanoidBash_Miss'),
     el(
       'lifeStageAges',
       cfg.lifeStages.map((_, idx) =>
@@ -559,6 +589,7 @@ function buildMechanoidDefs(asset: ModAsset<'mechanoid'>, modPrefix: string): Xm
       el('WorkSpeedGlobal', cfg.workSpeedGlobal),
     ]),
     el('race', raceChildren),
+    el('butcherProducts', [el('Steel', 15)]),
   ];
 
   if (cfg.meleeTools.length > 0) {
@@ -604,6 +635,8 @@ function buildMechanoidDefs(asset: ModAsset<'mechanoid'>, modPrefix: string): Xm
         el('label', asset.label),
         el('race', asset.defName),
         el('combatPower', cfg.combatPower),
+        el('isFighter', true),
+        el('allowInMechClusters', false),
         el('lifeStages', kindStages),
       ],
       { ParentName: cfg.kindParentName || 'BaseMechanoidKind' },
@@ -652,9 +685,10 @@ function buildAnimalDefs(asset: ModAsset<'animal'>, modPrefix: string): XmlNode[
   const raceChildren: XmlNode[] = [
     el('body', cfg.bodyDef),
     el('baseBodySize', cfg.baseBodySize),
+    el('baseHungerRate', 0.35),
     el('baseHealthScale', cfg.baseHealthScale),
     el('lifeExpectancy', cfg.lifeExpectancy),
-    el('wildness', cfg.wildness),
+    el('trainability', 'Intermediate'),
     el('herdAnimal', cfg.herdAnimal),
     el('predator', cfg.predator),
     el('foodType', cfg.foodType),
@@ -675,11 +709,18 @@ function buildAnimalDefs(asset: ModAsset<'animal'>, modPrefix: string): XmlNode[
     );
   }
 
+  // RimWorld 1.6+ / 1.7 breaking change: Wildness moved from <race><wildness> into <statBases><Wildness>
   const thingChildren: XmlNode[] = [
     el('defName', asset.defName),
     el('label', asset.label),
     el('description', asset.description),
-    el('statBases', [el('MoveSpeed', cfg.moveSpeed)]),
+    el('statBases', [
+      el('MoveSpeed', cfg.moveSpeed),
+      el('Wildness', cfg.wildness),
+      el('MarketValue', 260),
+      el('ComfyTemperatureMin', -25),
+      el('ComfyTemperatureMax', 45),
+    ]),
     el('race', raceChildren),
   ];
 
@@ -707,6 +748,10 @@ function buildAnimalDefs(asset: ModAsset<'animal'>, modPrefix: string): XmlNode[
         el('graphicClass', 'Graphic_Multi'),
         el('drawSize', st.drawSize),
       ]),
+      el('dessicatedBodyGraphicData', [
+        el('texPath', 'Things/Pawn/Animal/Dessicated/CritterDessicatedMedium'),
+        el('drawSize', st.drawSize),
+      ]),
     ];
     if (st.hasFemaleVariant) {
       liChildren.push(
@@ -729,6 +774,7 @@ function buildAnimalDefs(asset: ModAsset<'animal'>, modPrefix: string): XmlNode[
         el('label', asset.label),
         el('race', asset.defName),
         el('combatPower', cfg.combatPower),
+        el('ecoSystemWeight', 0.5),
         el('lifeStages', kindStages),
       ],
       { ParentName: cfg.kindParentName || 'AnimalKindBase' },

@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Grid3X3, Move, RotateCcw } from 'lucide-react';
 import { applyCutoutComplexShader, type PixelBuffer } from '@mechforge/art-pipeline';
 import {
+  RIMWORLD_1_7_CONSTANTS,
   getTextureSlots,
   summarizeFindings,
+  type AnimalConfig,
   type ApparelConfig,
+  type BodyType,
   type BuildingConfig,
   type Direction,
   type MechanoidConfig,
@@ -67,22 +70,29 @@ function drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number, mod
   }
 }
 
-function getSlotPairForDirection(asset: ModAsset, dir: Direction, modPrefix: string) {
+function getSlotPairForDirection(
+  asset: ModAsset,
+  dir: Direction,
+  modPrefix: string,
+  bodyType: BodyType,
+  stageIndex: number,
+) {
   const slots = getTextureSlots(asset, modPrefix);
   let baseSlot =
+    slots.find((s) => s.kind === 'base' && s.direction === dir && (s.stageIndex === undefined || s.stageIndex === stageIndex)) ??
     slots.find((s) => s.kind === 'base' && s.direction === dir) ??
     slots.find((s) => s.kind === 'base');
   let maskSlot =
+    slots.find((s) => s.kind === 'mask' && s.direction === dir && (s.stageIndex === undefined || s.stageIndex === stageIndex)) ??
     slots.find((s) => s.kind === 'mask' && s.direction === dir) ??
     slots.find((s) => s.kind === 'mask');
 
-  // For apparel, prioritize Male worn preview when viewing directional silhouettes
   if (asset.category === 'apparel') {
     const wornBase =
-      slots.find((s) => s.id === `worn.Male.${dir}`) ??
+      slots.find((s) => s.id === `worn.${bodyType}.${dir}`) ??
       slots.find((s) => s.kind === 'base' && s.direction === dir);
     const wornMask =
-      slots.find((s) => s.id === `worn.Male.${dir}_m`) ??
+      slots.find((s) => s.id === `worn.${bodyType}.${dir}_m`) ??
       slots.find((s) => s.kind === 'mask' && s.direction === dir);
     if (wornBase) baseSlot = wornBase;
     if (wornMask) maskSlot = wornMask;
@@ -90,6 +100,39 @@ function getSlotPairForDirection(asset: ModAsset, dir: Direction, modPrefix: str
 
   const turretSlot = slots.find((s) => s.kind === 'turret');
   return { baseSlot, maskSlot, turretSlot };
+}
+
+function drawBodyTypeSilhouette(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  cell: number,
+  bodyType: BodyType,
+) {
+  const torsoW =
+    bodyType === 'Thin'
+      ? 0.34
+      : bodyType === 'Female'
+        ? 0.38
+        : bodyType === 'Hulk'
+          ? 0.56
+          : bodyType === 'Fat'
+            ? 0.54
+            : 0.44;
+  const torsoH = bodyType === 'Hulk' ? 0.62 : bodyType === 'Fat' ? 0.58 : 0.54;
+  const radius = bodyType === 'Fat' ? 22 : bodyType === 'Hulk' ? 8 : 12;
+
+  ctx.fillStyle = 'rgba(147, 167, 186, 0.22)';
+  ctx.strokeStyle = 'rgba(147, 167, 186, 0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy - cell * 0.35, cell * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(cx - (cell * torsoW) / 2, cy - cell * 0.15, cell * torsoW, cell * torsoH, radius);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function renderSpriteToOffscreen(
@@ -120,6 +163,8 @@ export function PreviewDock() {
   const sheets = useStudioStore((s) => s.sheets);
   const selectedAssetId = useStudioStore((s) => s.selectedAssetId);
   const previewDirection = useStudioStore((s) => s.previewDirection);
+  const previewBodyType = useStudioStore((s) => s.previewBodyType);
+  const previewStageIndex = useStudioStore((s) => s.previewStageIndex);
   const previewBg = useStudioStore((s) => s.previewBg);
   const previewZoom = useStudioStore((s) => s.previewZoom);
   const previewFourUp = useStudioStore((s) => s.previewFourUp);
@@ -130,6 +175,8 @@ export function PreviewDock() {
   const pixelVersion = useStudioStore((s) => s.pixelVersion);
 
   const setPreviewDirection = useStudioStore((s) => s.setPreviewDirection);
+  const setPreviewBodyType = useStudioStore((s) => s.setPreviewBodyType);
+  const setPreviewStageIndex = useStudioStore((s) => s.setPreviewStageIndex);
   const setPreviewBg = useStudioStore((s) => s.setPreviewBg);
   const setPreviewZoom = useStudioStore((s) => s.setPreviewZoom);
   const toggleOption = useStudioStore((s) => s.toggleOption);
@@ -237,19 +284,9 @@ export function PreviewDock() {
         ctx.stroke();
       }
 
-      // Apparel colonist body silhouette helper
+      // Apparel colonist body silhouette helper (adapts to selected BodyType!)
       if (showBodySilhouette && asset.category === 'apparel') {
-        ctx.fillStyle = 'rgba(147, 167, 186, 0.22)';
-        ctx.strokeStyle = 'rgba(147, 167, 186, 0.55)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy - cell * 0.34, cell * 0.18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.roundRect(cx - cell * 0.22, cy - cell * 0.14, cell * 0.44, cell * 0.56, 12);
-        ctx.fill();
-        ctx.stroke();
+        drawBodyTypeSilhouette(ctx, cx, cy, cell, previewBodyType);
       }
 
       // Weapon colonist hand silhouette helper
@@ -272,12 +309,15 @@ export function PreviewDock() {
         drawW = ds[0];
         drawH = ds[1];
       } else if (asset.category === 'mechanoid') {
-        const s = (asset.config as MechanoidConfig).lifeStages[0]?.drawSize ?? 1.4;
+        const stages = (asset.config as MechanoidConfig).lifeStages;
+        const s = stages[previewStageIndex]?.drawSize ?? stages[0]?.drawSize ?? 1.4;
         drawW = s;
         drawH = s;
       } else if (asset.category === 'animal') {
-        drawW = 1.4;
-        drawH = 1.4;
+        const stages = (asset.config as AnimalConfig).lifeStages;
+        const s = stages[previewStageIndex]?.drawSize ?? 1.4;
+        drawW = s;
+        drawH = s;
       } else if (asset.category === 'apparel') {
         drawW = 1.25;
         drawH = 1.25;
@@ -285,7 +325,7 @@ export function PreviewDock() {
 
       // Onion skin (semi-transparent South view behind East/North/West)
       if (showOnionSkin && dir !== 'south' && !previewFourUp) {
-        const southPair = getSlotPairForDirection(asset, 'south', modPrefix);
+        const southPair = getSlotPairForDirection(asset, 'south', modPrefix, previewBodyType, previewStageIndex);
         const southBuf = southPair.baseSlot
           ? resolveSlotPixelBuffer(asset, southPair.baseSlot.id, sheets, modPrefix)
           : null;
@@ -299,7 +339,13 @@ export function PreviewDock() {
         }
       }
 
-      const { baseSlot, maskSlot, turretSlot } = getSlotPairForDirection(asset, dir, modPrefix);
+      const { baseSlot, maskSlot, turretSlot } = getSlotPairForDirection(
+        asset,
+        dir,
+        modPrefix,
+        previewBodyType,
+        previewStageIndex,
+      );
       const baseBuf = baseSlot ? resolveSlotPixelBuffer(asset, baseSlot.id, sheets, modPrefix) : null;
       const maskBuf = maskSlot ? resolveSlotPixelBuffer(asset, maskSlot.id, sheets, modPrefix) : null;
 
@@ -463,7 +509,7 @@ export function PreviewDock() {
       </div>
 
       <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <div className="segmented" aria-label="预览朝向">
             {DIRS.map((d) => (
               <button
@@ -494,6 +540,63 @@ export function PreviewDock() {
             ))}
           </div>
         </div>
+
+        {/* Contextual BodyType / LifeStage selector */}
+        {asset?.category === 'apparel' &&
+          ((asset.config as ApparelConfig).subtype === 'clothing' ||
+            (asset.config as ApparelConfig).subtype === 'armor') && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="field-hint" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>体型预览</span>
+              <select
+                aria-label="预览服装体型"
+                value={previewBodyType}
+                onChange={(e) => setPreviewBodyType(e.target.value as BodyType)}
+                style={{ flex: 1, padding: '5px 26px 5px 8px', fontSize: 13 }}
+              >
+                {RIMWORLD_1_7_CONSTANTS.bodyTypes.map((bt) => (
+                  <option key={bt} value={bt}>
+                    {bt}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+        {asset?.category === 'animal' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="field-hint" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>生命阶段</span>
+            <select
+              aria-label="预览动物生命阶段"
+              value={previewStageIndex}
+              onChange={(e) => setPreviewStageIndex(Number(e.target.value))}
+              style={{ flex: 1, padding: '5px 26px 5px 8px', fontSize: 13 }}
+            >
+              {(asset.config as AnimalConfig).lifeStages.map((st, idx) => (
+                <option key={idx} value={idx}>
+                  阶段 {idx + 1} · {st.def} (drawSize {st.drawSize})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {asset?.category === 'mechanoid' && (asset.config as MechanoidConfig).lifeStages.length > 1 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="field-hint" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>机械阶段</span>
+            <select
+              aria-label="预览机械体阶段"
+              value={previewStageIndex}
+              onChange={(e) => setPreviewStageIndex(Number(e.target.value))}
+              style={{ flex: 1, padding: '5px 26px 5px 8px', fontSize: 13 }}
+            >
+              {(asset.config as MechanoidConfig).lifeStages.map((st, idx) => (
+                <option key={idx} value={idx}>
+                  阶段 {idx + 1} · {st.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div
           style={{

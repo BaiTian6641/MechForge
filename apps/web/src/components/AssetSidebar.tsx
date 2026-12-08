@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FolderPlus, Plus, Trash2, Upload } from 'lucide-react';
+import { FolderOpen, FolderPlus, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { CATEGORY_LABELS, type AssetCategory } from '@mechforge/rimworld-core';
 import { useStudioStore } from '../store/studioStore';
 
@@ -13,10 +13,21 @@ export function AssetSidebar() {
   const deleteAsset = useStudioStore((s) => s.deleteAsset);
   const updateMetadata = useStudioStore((s) => s.updateMetadata);
   const importCatalogSnapshotJson = useStudioStore((s) => s.importCatalogSnapshotJson);
+  const saveProjectArchive = useStudioStore((s) => s.saveProjectArchive);
+  const openProjectArchive = useStudioStore((s) => s.openProjectArchive);
   const setStatus = useStudioStore((s) => s.setStatus);
 
   const [newCategory, setNewCategory] = useState<AssetCategory>('weapon');
   const catalogInputRef = useRef<HTMLInputElement>(null);
+  const projectInputRef = useRef<HTMLInputElement>(null);
+
+  const handleProjectOpen = async (file: File) => {
+    try {
+      await openProjectArchive(file);
+    } catch (err) {
+      setStatus(`打开工程失败：${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const handleCatalogUpload = async (file: File) => {
     try {
@@ -92,6 +103,36 @@ export function AssetSidebar() {
       </div>
 
       <div style={{ borderTop: '1px solid var(--border-hairline)', padding: '12px 12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+          <button
+            type="button"
+            onClick={() => void saveProjectArchive()}
+            title="保存完整工程归档 (.rwforge.zip)，包含原图、切片、槽位与手绘 Mask"
+          >
+            <Save size={14} />
+            <span>保存工程</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => projectInputRef.current?.click()}
+            title="打开之前保存的 .rwforge.zip 工程归档"
+          >
+            <FolderOpen size={14} />
+            <span>打开工程</span>
+          </button>
+          <input
+            ref={projectInputRef}
+            type="file"
+            accept=".zip,.rwforge.zip,application/zip"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleProjectOpen(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <strong style={{ fontSize: 14 }}>Mod 元数据 (1.7)</strong>
           <button

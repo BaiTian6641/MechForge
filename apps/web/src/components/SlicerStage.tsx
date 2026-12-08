@@ -35,6 +35,7 @@ export function SlicerStage() {
   const runAutoIslandSlice = useStudioStore((s) => s.runAutoIslandSlice);
   const addManualSlice = useStudioStore((s) => s.addManualSlice);
   const updateSliceRect = useStudioStore((s) => s.updateSliceRect);
+  const equalizeSheetSliceSizes = useStudioStore((s) => s.equalizeSheetSliceSizes);
   const updateSliceTransform = useStudioStore((s) => s.updateSliceTransform);
   const applyTransformToSheet = useStudioStore((s) => s.applyTransformToSheet);
   const deleteSlice = useStudioStore((s) => s.deleteSlice);
@@ -91,6 +92,46 @@ export function SlicerStage() {
     return pixelBufferToDataUrl(processSlice(pixels, activeSlice));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheet, activeSlice, pixelVersion]);
+
+  // Keyboard micro-nudge (Arrow keys = 1px, Shift+Arrow = 8px) and Delete for active slice
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!sheet || !activeSlice) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const step = e.shiftKey ? 8 : 1;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        updateSliceRect(sheet.id, activeSlice.id, {
+          ...activeSlice.rect,
+          x: Math.max(0, activeSlice.rect.x - step),
+        });
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        updateSliceRect(sheet.id, activeSlice.id, {
+          ...activeSlice.rect,
+          x: Math.min(sheet.width - activeSlice.rect.width, activeSlice.rect.x + step),
+        });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        updateSliceRect(sheet.id, activeSlice.id, {
+          ...activeSlice.rect,
+          y: Math.max(0, activeSlice.rect.y - step),
+        });
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        updateSliceRect(sheet.id, activeSlice.id, {
+          ...activeSlice.rect,
+          y: Math.min(sheet.height - activeSlice.rect.height, activeSlice.rect.y + step),
+        });
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && sheet.slices.length > 1) {
+        e.preventDefault();
+        deleteSlice(sheet.id, activeSlice.id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sheet, activeSlice, updateSliceRect, deleteSlice]);
 
   // Draw active source sheet + slice bounding boxes onto canvas
   useEffect(() => {
@@ -600,7 +641,7 @@ export function SlicerStage() {
         {sheet && activeSlice && (
           <div style={{ borderTop: '1px solid var(--border-hairline)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <strong style={{ fontSize: 14 }}>切片规范化参数</strong>
+              <strong style={{ fontSize: 14 }}>切片坐标与规范化</strong>
               {selectedSlicePreview && (
                 <img
                   src={selectedSlicePreview}
@@ -609,6 +650,44 @@ export function SlicerStage() {
                 />
               )}
             </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+              {(
+                [
+                  ['X', 'x', 0, sheet.width - activeSlice.rect.width],
+                  ['Y', 'y', 0, sheet.height - activeSlice.rect.height],
+                  ['W', 'width', 8, sheet.width - activeSlice.rect.x],
+                  ['H', 'height', 8, sheet.height - activeSlice.rect.y],
+                ] as const
+              ).map(([label, key, minVal, maxVal]) => (
+                <div key={key} className="field" style={{ gap: 2 }}>
+                  <label style={{ fontSize: 12 }}>{label}</label>
+                  <input
+                    type="number"
+                    className="mono"
+                    min={minVal}
+                    max={Math.max(minVal, maxVal)}
+                    value={Math.round(activeSlice.rect[key])}
+                    onChange={(e) => {
+                      const val = Math.max(minVal, Math.min(Math.max(minVal, maxVal), Math.round(Number(e.target.value) || 0)));
+                      updateSliceRect(sheet.id, activeSlice.id, { ...activeSlice.rect, [key]: val });
+                    }}
+                    style={{ padding: '4px 6px', fontSize: 13 }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {sheet.slices.length > 1 && (
+              <button
+                type="button"
+                onClick={() => equalizeSheetSliceSizes(sheet.id, activeSlice.id)}
+                style={{ width: '100%' }}
+                title="以当前选框的 W×H 为基准，按中心对齐统一本图集全部切片框尺寸，防止四向切换大小跳动"
+              >
+                <span>统一本图全部切片框为 {activeSlice.rect.width}×{activeSlice.rect.height}</span>
+              </button>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <div className="field">

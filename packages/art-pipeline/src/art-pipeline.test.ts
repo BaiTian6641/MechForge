@@ -5,6 +5,7 @@ import {
   applyColorRangeToMask,
   applyCutoutComplexShader,
   createBlankBuffer,
+  createDefaultTransform,
   desaturateMaskedBase,
   detectAlphaIslands,
   flipHorizontal,
@@ -12,6 +13,8 @@ import {
   matchSlotIdForFilename,
   paintMaskBrush,
   processSlice,
+  removeSolidBackground,
+  rotateBuffer,
   sliceByGrid,
 } from './index.js';
 import { decodePngBytes, encodePngBytes } from './node-png.js';
@@ -145,5 +148,56 @@ describe('@mechforge/art-pipeline', () => {
     expect(exported.manifest.dependencies).toEqual(['Ludeon.RimWorld.Biotech']);
     expect(exported.manifest.files.some((f) => f.endsWith('_southm.png'))).toBe(true);
     expect(exported.zipBytes.length).toBeGreaterThan(2000);
+  });
+
+  it('auto-detects 3 views on apparel armor turnaround and matches Male directional filenames', () => {
+    const sheet = decodePngBytes(
+      fs.readFileSync(path.resolve(process.cwd(), 'fixtures/apparel_armor_3view.png')),
+    );
+    const islands = detectAlphaIslands(sheet, { minArea: 500, mergeGap: 10 });
+    expect(islands).toHaveLength(3);
+
+    const apparel = createDefaultAsset('apparel', 'MF_TestArmor');
+    const slots = getTextureSlots(apparel, 'studio');
+    expect(matchSlotIdForFilename('Armor_Male_south.png', slots)).toBe('worn.Male.south');
+    expect(matchSlotIdForFilename('Armor_Female_eastm.png', slots)).toBe('worn.Female.east_m');
+    expect(matchSlotIdForFilename('Armor_Hulk_north.png', slots)).toBe('worn.Hulk.north');
+  });
+
+  it('removes solid white backgrounds, supports arbitrary rotation, and normalizes 2x1 building canvases', () => {
+    const img = createBlankBuffer(64, 64);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const isCenter = x >= 20 && x < 44 && y >= 20 && y < 44;
+        const i = (y * 64 + x) * 4;
+        img.data.set(isCenter ? [40, 180, 160, 255] : [255, 255, 255, 255], i);
+      }
+    }
+
+    const cleaned = removeSolidBackground(img, [255, 255, 255], 20, true);
+    expect(cleaned.data[3]).toBe(0); // corner white removed
+    const midIdx = (32 * 64 + 32) * 4;
+    expect(cleaned.data[midIdx + 3]).toBe(255); // center preserved
+
+    const rotated = rotateBuffer(cleaned, -45, 'bilinear');
+    expect(rotated.width).toBeGreaterThan(64);
+
+    // 4x4 Graphic_Linked grid slice yields 16 cells
+    const linkedGrid = sliceByGrid(512, 512, { rows: 4, cols: 4 });
+    expect(linkedGrid).toHaveLength(16);
+
+    // Non-square 512x256 (2x1 building) canvas normalization
+    const norm2x1 = processSlice(img, {
+      id: 's1',
+      label: 'building',
+      rect: { x: 0, y: 0, width: 64, height: 64 },
+      colorTag: '#22b8a0',
+      transform: {
+        ...createDefaultTransform(512, 256),
+        removeBg: { enabled: true, keyColor: [255, 255, 255], tolerance: 25, defringe: true },
+      },
+    });
+    expect(norm2x1.width).toBe(512);
+    expect(norm2x1.height).toBe(256);
   });
 });

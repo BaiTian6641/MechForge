@@ -12,6 +12,7 @@
     "dev:server": "npm run dev --workspace=@mechforge/server",
     "start:server": "npm run start --workspace=@mechforge/server",
     "fixtures": "tsx scripts/generate-fixtures.ts",
+    "scan-catalog": "tsx scripts/scan-rimworld-catalog.ts",
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",

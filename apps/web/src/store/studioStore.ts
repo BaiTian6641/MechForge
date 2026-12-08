@@ -23,6 +23,9 @@ import {
   createDefaultProject,
   exportModZip,
   getTextureSlots,
+  packProjectArchive,
+  sanitizePathSegment,
+  unpackProjectArchive,
   validateProject,
   type ApparelConfig,
   type AssetCategory,
@@ -38,6 +41,7 @@ import {
 import {
   decodeBlobToPixelBuffer,
   generateModCoverPreview,
+  pixelBufferToDataUrl,
   pixelBufferToPngBytes,
   uint8ToBase64,
 } from '../lib/canvas-io';
@@ -120,6 +124,8 @@ interface StudioState {
   selectedSheetId: string | null;
   selectedSliceId: string | null;
   previewDirection: Direction;
+  previewBodyType: BodyType;
+  previewStageIndex: number;
   previewBg: PreviewBgMode;
   previewZoom: number;
   previewFourUp: boolean;
@@ -138,6 +144,8 @@ interface StudioState {
   checkServerHealth: () => Promise<void>;
   setActiveTab: (tab: StudioTab) => void;
   setPreviewDirection: (dir: Direction) => void;
+  setPreviewBodyType: (bt: BodyType) => void;
+  setPreviewStageIndex: (idx: number) => void;
   setPreviewBg: (bg: PreviewBgMode) => void;
   setPreviewZoom: (zoom: number) => void;
   toggleOption: (
@@ -164,6 +172,7 @@ interface StudioState {
   runAutoIslandSlice: (sheetId: string, minArea?: number, mergeGap?: number) => void;
   addManualSlice: (sheetId: string, rect: Rect) => void;
   updateSliceRect: (sheetId: string, sliceId: string, rect: Rect) => void;
+  equalizeSheetSliceSizes: (sheetId: string, referenceSliceId: string) => void;
   updateSliceTransform: (sheetId: string, sliceId: string, patch: Partial<SliceTransform>) => void;
   applyTransformToSheet: (sheetId: string, transform: SliceTransform) => void;
   deleteSlice: (sheetId: string, sliceId: string) => void;
@@ -201,6 +210,8 @@ interface StudioState {
   buildExportTextures: () => Promise<RenderedTextureAsset[]>;
   downloadZipInBrowser: () => Promise<void>;
   exportViaLocalServer: () => Promise<{ ok: boolean; folderPath?: string; zipPath?: string; error?: string }>;
+  saveProjectArchive: () => Promise<void>;
+  openProjectArchive: (blob: Blob) => Promise<void>;
 }
 
 const initialProject = createDefaultProject();
@@ -222,6 +233,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   selectedSheetId: null,
   selectedSliceId: null,
   previewDirection: 'south',
+  previewBodyType: 'Male',
+  previewStageIndex: 0,
   previewBg: 'checker-dark',
   previewZoom: 1,
   previewFourUp: false,
@@ -251,6 +264,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   setActiveTab: (activeTab) => set({ activeTab }),
   setPreviewDirection: (previewDirection) => set({ previewDirection }),
+  setPreviewBodyType: (previewBodyType) => set({ previewBodyType }),
+  setPreviewStageIndex: (previewStageIndex) => set({ previewStageIndex }),
   setPreviewBg: (previewBg) => set({ previewBg }),
   setPreviewZoom: (previewZoom) => set({ previewZoom }),
   toggleOption: (key) => set((s) => ({ [key]: !s[key] })),
@@ -340,7 +355,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       };
     }),
 
-  selectAsset: (selectedAssetId) => set({ selectedAssetId }),
+  selectAsset: (selectedAssetId) => set({ selectedAssetId, previewStageIndex: 0 }),
 
   updateAsset: (assetId, patch) =>
     set((s) => ({
@@ -595,6 +610,43 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       ),
       pixelVersion: s.pixelVersion + 1,
     })),
+
+  equalizeSheetSliceSizes: (sheetId, referenceSliceId) =>
+    set((s) => {
+      const sheet = s.sheets.find((sh) => sh.id === sheetId);
+      const ref = sheet?.slices.find((sl) => sl.id === referenceSliceId);
+      if (!sheet || !ref) return s;
+      const targetW = ref.rect.width;
+      const targetH = ref.rect.height;
+      return {
+        undoStack: pushHistory(s),
+        redoStack: [],
+        sheets: s.sheets.map((sh) =>
+          sh.id === sheetId
+            ? {
+                ...sh,
+                slices: sh.slices.map((sl) => {
+                  const cx = sl.rect.x + sl.rect.width / 2;
+                  const cy = sl.rect.y + sl.rect.height / 2;
+                  const nx = Math.max(0, Math.min(sh.width - targetW, Math.round(cx - targetW / 2)));
+                  const ny = Math.max(0, Math.min(sh.height - targetH, Math.round(cy - targetH / 2)));
+                  return {
+                    ...sl,
+                    rect: {
+                      x: nx,
+                      y: ny,
+                      width: Math.min(targetW, sh.width - nx),
+                      height: Math.min(targetH, sh.height - ny),
+                    },
+                  };
+                }),
+              }
+            : sh,
+        ),
+        pixelVersion: s.pixelVersion + 1,
+        statusMessage: `已将本图集全部切片框统一为 ${targetW}×${targetH}（按中心对齐）`,
+      };
+    }),
 
   updateSliceTransform: (sheetId, sliceId, patch) =>
     set((s) => ({
@@ -983,5 +1035,95 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set({ statusMessage: `导出失败：${body.error}` });
     }
     return body;
+  },
+
+  saveProjectArchive: async () => {
+    const s = get();
+    const sources: Array<{ id: string; pngBytes: Uint8Array }> = [];
+    for (const sheet of s.sheets) {
+      const buf = sheetPixelRegistry.get(sheet.id);
+      if (buf) {
+        sources.push({ id: sheet.id, pngBytes: await pixelBufferToPngBytes(buf) });
+      }
+    }
+    const masks: Array<{ key: string; pngBytes: Uint8Array }> = [];
+    for (const [key, buf] of customMaskRegistry.entries()) {
+      masks.push({ key, pngBytes: await pixelBufferToPngBytes(buf) });
+    }
+    const overrides: Array<{ key: string; pngBytes: Uint8Array }> = [];
+    for (const [key, buf] of customBaseOverrideRegistry.entries()) {
+      overrides.push({ key, pngBytes: await pixelBufferToPngBytes(buf) });
+    }
+
+    const zipBytes = await packProjectArchive({
+      project: s.project,
+      sheets: s.sheets,
+      sources,
+      masks,
+      overrides,
+      coverPngBytes: previewCoverBytes,
+    });
+    const fileName = `${sanitizePathSegment(s.project.metadata.packageId.replace(/\./g, '_'))}.rwforge.zip`;
+    const blob = new Blob([zipBytes.buffer as ArrayBuffer], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    set({ statusMessage: `已保存完整工程存档：${fileName}（含 ${sources.length} 张原图与 ${masks.length} 张遮罩）` });
+  },
+
+  openProjectArchive: async (blob) => {
+    const raw = new Uint8Array(await blob.arrayBuffer());
+    const unpacked = await unpackProjectArchive(raw);
+
+    sheetPixelRegistry.clear();
+    customMaskRegistry.clear();
+    customBaseOverrideRegistry.clear();
+    previewCoverBytes = null;
+
+    for (const src of unpacked.sources) {
+      const buf = await decodeBlobToPixelBuffer(
+        new Blob([src.pngBytes.buffer as ArrayBuffer], { type: 'image/png' }),
+      );
+      sheetPixelRegistry.set(src.id, buf);
+    }
+    for (const m of unpacked.masks) {
+      const buf = await decodeBlobToPixelBuffer(
+        new Blob([m.pngBytes.buffer as ArrayBuffer], { type: 'image/png' }),
+      );
+      customMaskRegistry.set(m.key, buf);
+    }
+    for (const ov of unpacked.overrides) {
+      const buf = await decodeBlobToPixelBuffer(
+        new Blob([ov.pngBytes.buffer as ArrayBuffer], { type: 'image/png' }),
+      );
+      customBaseOverrideRegistry.set(ov.key, buf);
+    }
+
+    let coverUrl: string | null = null;
+    if (unpacked.coverPngBytes && unpacked.coverPngBytes.length > 0) {
+      previewCoverBytes = unpacked.coverPngBytes;
+      const cBuf = await decodeBlobToPixelBuffer(
+        new Blob([unpacked.coverPngBytes.buffer as ArrayBuffer], { type: 'image/png' }),
+      );
+      coverUrl = pixelBufferToDataUrl(cBuf);
+    }
+
+    const sheets = unpacked.sheets as SourceSheet[];
+    set((cur) => ({
+      project: unpacked.project,
+      sheets,
+      selectedAssetId: unpacked.project.assets[0]?.id ?? '',
+      selectedSheetId: sheets[0]?.id ?? null,
+      selectedSliceId: sheets[0]?.slices[0]?.id ?? null,
+      previewCoverDataUrl: coverUrl,
+      previewStageIndex: 0,
+      undoStack: [],
+      redoStack: [],
+      pixelVersion: cur.pixelVersion + 1,
+      statusMessage: `已恢复工程：${unpacked.project.metadata.name}（${unpacked.project.assets.length} 个资产，${sheets.length} 张原图）`,
+    }));
   },
 }));

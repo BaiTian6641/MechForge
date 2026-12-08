@@ -54,6 +54,43 @@ describe('@mechforge/server API', () => {
 
       const statZip = await fs.stat(body.zipPath);
       expect(statZip.size).toBeGreaterThan(500);
+
+      // Test /api/projects/save persistence
+      const saveRes = await app.inject({
+        method: 'POST',
+        url: '/api/projects/save',
+        payload: {
+          projectName: 'UnitTestProj',
+          project,
+          sources: [{ id: 'sh1', fileName: 'weapons_sheet_2x2.png', base64Png: weaponPng.rawPayload.toString('base64') }],
+        },
+      });
+      expect(saveRes.statusCode).toBe(200);
+      expect(saveRes.json().ok).toBe(true);
+
+      // Test /api/catalog/validate (valid + malformed 400)
+      const catOk = await app.inject({
+        method: 'POST',
+        url: '/api/catalog/validate',
+        payload: { formatVersion: 1, name: 'Test', sourceModId: 'test.mod', capturedAt: '2026-12-08', defs: [] },
+      });
+      expect(catOk.statusCode).toBe(200);
+
+      const catBad = await app.inject({
+        method: 'POST',
+        url: '/api/catalog/validate',
+        payload: { formatVersion: 99 },
+      });
+      expect(catBad.statusCode).toBe(400);
+
+      // Test /api/export-local rejects invalid ThingDef ending with digit (400)
+      const invalidWeapon = createDefaultAsset('weapon', 'MF_Bad999');
+      const badExport = await app.inject({
+        method: 'POST',
+        url: '/api/export-local',
+        payload: { project: { ...project, assets: [invalidWeapon] }, textures: [] },
+      });
+      expect(badExport.statusCode).toBe(400);
     } finally {
       await app.close();
       await fs.rm(tmpExports, { recursive: true, force: true });
