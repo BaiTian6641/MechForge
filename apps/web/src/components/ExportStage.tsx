@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  ExternalLink,
+  FolderOpen,
   FolderOutput,
   Image,
   Sparkles,
@@ -34,7 +36,9 @@ export function ExportStage() {
 
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<string | null>(null);
+  const [lastExportedPath, setLastExportedPath] = useState<string | null>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const desktopBridge = typeof window !== 'undefined' ? window.mechforgeDesktop : undefined;
 
   const findings = useMemo(
     () => getValidationFindings(true),
@@ -70,12 +74,14 @@ export function ExportStage() {
     }
   };
 
-  const handleServerExport = async () => {
+  const handleServerExport = async (customTargetDir?: string) => {
     setExporting(true);
     setExportResult(null);
+    setLastExportedPath(null);
     try {
-      const res = await exportViaLocalServer();
+      const res = await exportViaLocalServer(customTargetDir);
       if (res.ok) {
+        setLastExportedPath(res.folderPath ?? null);
         setExportResult(`已通过本地 Node + sharp 落盘导出：\n目录：${res.folderPath}\n压缩包：${res.zipPath}`);
       } else {
         setExportResult(`服务端导出失败：${res.error}`);
@@ -85,6 +91,13 @@ export function ExportStage() {
     } finally {
       setExporting(false);
     }
+  };
+
+  const handleDesktopPickAndExport = async () => {
+    if (!desktopBridge) return;
+    const chosen = await desktopBridge.pickExportDirectory();
+    if (!chosen) return;
+    await handleServerExport(chosen);
   };
 
   return (
@@ -155,6 +168,17 @@ export function ExportStage() {
                 <Download size={15} />
                 <span>下载 1.7 Mod ZIP（浏览器）</span>
               </button>
+              {serverOnline && desktopBridge && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={exporting || summary.errors > 0}
+                  onClick={() => void handleDesktopPickAndExport()}
+                >
+                  <FolderOpen size={15} />
+                  <span>选择目标目录并导出（如 RimWorld/Mods）</span>
+                </button>
+              )}
               {serverOnline && (
                 <button
                   type="button"
@@ -168,23 +192,35 @@ export function ExportStage() {
             </div>
 
             {exportResult && (
-              <pre
-                className="mono"
-                style={{
-                  margin: 0,
-                  padding: '10px 12px',
-                  borderRadius: 6,
-                  background: 'var(--bg-panel)',
-                  border: '1px solid var(--border-strong)',
-                  fontSize: 13,
-                  whiteSpace: 'pre-wrap',
-                  overflowWrap: 'anywhere',
-                  wordBreak: 'break-all',
-                  maxWidth: '100%',
-                }}
-              >
-                {exportResult}
-              </pre>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <pre
+                  className="mono"
+                  style={{
+                    margin: 0,
+                    padding: '10px 12px',
+                    borderRadius: 6,
+                    background: 'var(--bg-panel)',
+                    border: '1px solid var(--border-strong)',
+                    fontSize: 13,
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-all',
+                    maxWidth: '100%',
+                  }}
+                >
+                  {exportResult}
+                </pre>
+                {desktopBridge && lastExportedPath && (
+                  <button
+                    type="button"
+                    style={{ alignSelf: 'flex-start' }}
+                    onClick={() => void desktopBridge.revealInFolder(lastExportedPath)}
+                  >
+                    <ExternalLink size={14} />
+                    <span>在系统文件夹中打开导出目录</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </section>

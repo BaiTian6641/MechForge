@@ -24,6 +24,14 @@ npm run dev
 
 # 4. 运行类型检查、全量测试与生产构建
 npm run typecheck && npm test && npm run build
+
+# 5. 打包跨平台桌面应用（macOS .dmg / Windows .exe）
+npm run desktop:dist:mac && npm run desktop:verify:mac
+# Windows 机器上执行：
+npm run desktop:dist:win
+
+# 6. 从任意 RimWorld 1.7 或第三方 Mod 目录扫描生成离线字典快照
+npm run scan-catalog -- /path/to/RimWorld_or_Mod -o catalog.json
 ```
 
 ## 目录与文档

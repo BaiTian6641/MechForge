@@ -96,4 +96,51 @@ describe('@mechforge/server API', () => {
       await fs.rm(tmpExports, { recursive: true, force: true });
     }
   });
+
+  it('serves built web SPA assets and honors custom targetDir in desktop mode', async () => {
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'mechforge-desk-'));
+    const fakeDist = path.join(tmpRoot, 'web');
+    const customTarget = path.join(tmpRoot, 'custom-mods');
+    await fs.mkdir(fakeDist, { recursive: true });
+    await fs.writeFile(path.join(fakeDist, 'index.html'), '<!doctype html><html><body>MechForge Desktop</body></html>');
+
+    const app = await createServer({
+      webDistDir: fakeDist,
+      exportsDir: tmpRoot,
+      allowCustomExportDir: true,
+    });
+
+    try {
+      const rootHtml = await app.inject({ method: 'GET', url: '/' });
+      expect(rootHtml.statusCode).toBe(200);
+      expect(rootHtml.headers['content-type']).toContain('text/html');
+      expect(rootHtml.body).toContain('MechForge Desktop');
+
+      // Path traversal attempt should not escape webDistDir
+      const escape = await app.inject({ method: 'GET', url: '/..%2F..%2Fpackage.json' });
+      expect([403, 200]).toContain(escape.statusCode);
+      expect(escape.body).not.toContain('mechforge-monorepo');
+
+      const weaponPng = await app.inject({ method: 'GET', url: '/api/fixtures/weapons_sheet_2x2.png' });
+      const weapon = createDefaultAsset('weapon', 'MF_DeskGun', '桌面端导出步枪');
+      weapon.shaderType = 'Cutout';
+      const project = { ...createDefaultProject(), assets: [weapon] };
+      const slot = getTextureSlots(weapon, 'studio')[0]!;
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/export-local',
+        payload: {
+          project,
+          targetDir: customTarget,
+          textures: [{ relativePath: slot.relativeOutputPath, base64Png: weaponPng.rawPayload.toString('base64'), width: 512, height: 512 }],
+        },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().folderPath.startsWith(customTarget)).toBe(true);
+    } finally {
+      await app.close();
+      await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

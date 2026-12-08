@@ -13,7 +13,12 @@
     "start:server": "npm run start --workspace=@mechforge/server",
     "fixtures": "tsx scripts/generate-fixtures.ts",
     "scan-catalog": "tsx scripts/scan-rimworld-catalog.ts",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace=@mechforge/rimworld-core && npm run build --workspace=@mechforge/art-pipeline && npm run build --workspace=@mechforge/server && npm run build --workspace=@mechforge/web && npm run build --workspace=@mechforge/desktop",
+    "desktop:start": "npm run build && npm run start --workspace=@mechforge/desktop",
+    "desktop:pack:mac": "npm run build && npm run pack:mac --workspace=@mechforge/desktop",
+    "desktop:dist:mac": "npm run build && npm run dist:mac --workspace=@mechforge/desktop",
+    "desktop:verify:mac": "node scripts/verify-packaged-app.mjs",
+    "desktop:dist:win": "npm run build && npm run dist:win --workspace=@mechforge/desktop",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "npm run typecheck --workspaces --if-present"
@@ -27,6 +32,7 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "esbuild@0.25.12": true,
-    "sharp@0.33.5": true
+    "sharp@0.33.5": true,
+    "electron@35.7.5": true
   }
 }

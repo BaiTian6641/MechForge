@@ -19,13 +19,14 @@
 
 ## 当前项目状态看板
 
-- **当前阶段**：`Phase 6 — 跨平台桌面应用打包（Electron/Tauri）与实机 RimWorld 1.7 最终抽检`（待启动）
+- **当前阶段**：`Phase 0 ~ Phase 6 全部研发与 macOS 桌面打包已完工`（待在装有 RimWorld 1.7 的机器上做实机抽检与 Windows 打包）
 - **已完成阶段**：
   - `Phase 0`（规范调研与文档体系）
-  - `Phase 1`（Monorepo + `@mechforge/rimworld-core` 6 品类 1.7 内核）
+  - `Phase 1`（Monorepo + `@mechforge/rimworld-core` 6 品类 1.7 内核 + V01–V09 校验 + `.rwforge.zip` 工程归档）
   - `Phase 2`（`@mechforge/art-pipeline` 切图重映射与 Mask 算法 + 5 套多视图测试夹具）
-  - `Phase 3 & Phase 4`（`apps/web` 全 6 品类工作室、互动切图重映射、实时染色与可拖拽炮塔/武器挂点，内置浏览器 E2E 验收通过）
-  - `Phase 5`（`apps/server` Fastify + `sharp` 本地后端、Mask 遮罩画笔/魔棒工坊、`About/Preview.png` 合成器、高级 XML 覆盖、离线 `CatalogSnapshot` 导入）
+  - `Phase 3 & Phase 4`（`apps/web` 全 6 品类工作室、互动切图重映射、实时染色、5 体型/多阶段预览与可拖拽挂点，内置浏览器 E2E 压测通过）
+  - `Phase 5`（`apps/server` Fastify + `sharp` 本地后端、Mask 遮罩工坊、640×360 封面合成、离线目录扫描 CLI）
+  - `Phase 6`（`apps/desktop` Electron 跨平台桌面壳、定制 1024×1024 图标、macOS arm64 `.app`/`.dmg` 真包构建与内嵌服务 E2E 验收通过）
 - **Git 追踪状态**：
   - 主分支：`main`
   - 远程仓库：`https://github.com/BaiTian6641/MechForge.git`（本地追踪，按需由用户决定推送时机）

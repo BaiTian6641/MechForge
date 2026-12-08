@@ -1,0 +1,26 @@
+{
+  "name": "@mechforge/desktop",
+  "version": "2.0.0-alpha.1",
+  "author": "MechForge Contributors",
+  "description": "MechForge v2.0 Desktop Studio (macOS / Windows / Linux) for RimWorld 1.7",
+  "main": "./dist/main.cjs",
+  "scripts": {
+    "icon": "tsx ../../scripts/generate-app-icon.ts",
+    "build": "npm run icon && tsc -p tsconfig.json && node ./scripts/bundle-desktop.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "electron .",
+    "pack:mac": "electron-builder --mac dir --config electron-builder.yml",
+    "dist:mac": "electron-builder --mac dmg --config electron-builder.yml",
+    "dist:win": "electron-builder --win nsis portable --config electron-builder.yml"
+  },
+  "dependencies": {
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@mechforge/art-pipeline": "*",
+    "@mechforge/rimworld-core": "*",
+    "@mechforge/server": "*",
+    "electron": "35.7.5",
+    "electron-builder": "^26.0.12"
+  }
+}

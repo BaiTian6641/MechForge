@@ -14,7 +14,7 @@
 | **Phase 3** | Web 工作室 MVP（切图重映射 + 预览 + 武器/建筑/物品全链路） | React+Vite 深色工业美学 UI、互动切图台、1 格实时染色预览、导出纯净 1.7 Mod ZIP（浏览器端到端实测） | ✅ 已完成 |
 | **Phase 4** | 全品类补齐（服装多体型 + 机械体 Biotech + 动物）与多层挂点拖拽 | 服装 5 体型映射与轮廓叠影、机械体多阶段与孕育配方、动物多阶段、炮塔/武器交互拖拽 `offset`/`pivot` | ✅ 已完成 |
 | **Phase 5** | Node.js 本地服务（`apps/server`）与进阶生产力 | 目录式工程持久化、`sharp` 高清批处理、Mask 画笔/魔棒、`About/Preview.png` 生成、离线 Catalog 快照导入、高级 XML 双向编辑 | ✅ 已完成 |
-| **Phase 6** | 桌面应用打包与跨平台发布验证 | Electron/Tauri 桌面壳、macOS `.dmg` & Windows `.exe` 构建流水线、实机 RimWorld 1.7 最终验收 | ⬜ 待启动 |
+| **Phase 6** | 桌面应用打包与跨平台发布验证 | Electron 桌面壳、定制图标、原生目录选择/访达定位、macOS `.app`/`.dmg` 实测通过 + Windows NSIS/Portable 配置就绪 | ✅ 已完成（待实机 RimWorld 1.7 抽检） |
 
 ---
 
@@ -107,11 +107,13 @@
 
 ---
 
-### Phase 6：跨平台桌面应用打包与发布 ⬜
+### Phase 6：跨平台桌面应用打包与发布 ✅
 **任务清单**：
-- [ ] 评估并接入桌面壳（Electron 或 Tauri v2），集成 `apps/web` 与 `apps/server`
-- [ ] 配置 macOS（Apple Silicon / Universal `.dmg`）与 Windows（x64 `.exe`）构建与打包脚本
-- [ ] 结合实机 RimWorld 1.7 环境完成全部 6 大品类导出 Mod 的 0 `ConfigErrors` 实机冒烟测试并更新发布文档
+- [x] 选用 Electron 35 + `electron-builder` 26（ADR-009），进程内集成 `apps/web` 静态包与 `apps/server`（Fastify + `sharp`）
+- [x] 实现桌面原生能力桥接：系统目录选择器（直接选择 `RimWorld/Mods` 导出）+ 系统文件管理器定位打开 + 移除外部字体实现 100% 离线瞬启
+- [x] 生成定制 1024×1024 桌面图标并成功打出 macOS arm64 `.app` 与 `.dmg`（`release/`），通过 `npm run desktop:verify:mac` 真包端到端验证（`sharp` 压缩 + 自定义目录导出 1.7 Mod ZIP）
+- [x] 配置 Windows x64（NSIS 安装器 + Portable 便携版）`electron-builder.yml` 与 `npm run desktop:dist:win` 构建命令
+- [ ] （后续实机环节）在装有 RimWorld 1.7 的机器上对全部 6 大品类导出 Mod 进行 0 `ConfigErrors` 实机冒烟测试
 
 ---
 

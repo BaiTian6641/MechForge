@@ -209,7 +209,7 @@ interface StudioState {
   getValidationFindings: (requireTextures?: boolean) => ValidationFinding[];
   buildExportTextures: () => Promise<RenderedTextureAsset[]>;
   downloadZipInBrowser: () => Promise<void>;
-  exportViaLocalServer: () => Promise<{ ok: boolean; folderPath?: string; zipPath?: string; error?: string }>;
+  exportViaLocalServer: (targetDir?: string) => Promise<{ ok: boolean; folderPath?: string; zipPath?: string; error?: string }>;
   saveProjectArchive: () => Promise<void>;
   openProjectArchive: (blob: Blob) => Promise<void>;
 }
@@ -1004,7 +1004,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     });
   },
 
-  exportViaLocalServer: async () => {
+  exportViaLocalServer: async (targetDir?: string) => {
     const s = get();
     const textures = await s.buildExportTextures();
     const payload = {
@@ -1016,6 +1016,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         height: t.height,
       })),
       previewBase64Png: previewCoverBytes ? uint8ToBase64(previewCoverBytes) : undefined,
+      targetDir,
     };
 
     const res = await fetch('/api/export-local', {

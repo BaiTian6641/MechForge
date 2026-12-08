@@ -14,14 +14,21 @@ import {
   type RenderedTextureAsset,
 } from '@mechforge/rimworld-core';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, '../../..');
+const SERVER_DIR =
+  typeof __dirname !== 'undefined'
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(SERVER_DIR, '../../..');
 const FIXTURES_DIR = path.join(REPO_ROOT, 'fixtures');
 const EXPORTS_DIR = path.join(REPO_ROOT, 'exports');
 
 export interface ServerOptions {
   fixturesDir?: string;
   exportsDir?: string;
+  /** When provided (e.g., in Electron desktop mode), serves built apps/web/dist static assets */
+  webDistDir?: string;
+  /** Allows exporting directly into a user-chosen native OS directory (desktop mode only) */
+  allowCustomExportDir?: boolean;
 }
 
 interface ExportTexturePayload {
@@ -36,7 +43,21 @@ interface ExportRequestBody {
   textures: ExportTexturePayload[];
   previewBase64Png?: string;
   allowDraftWithoutTextures?: boolean;
+  /** Optional desktop-chosen directory (only honored when allowCustomExportDir is enabled) */
+  targetDir?: string;
 }
+
+const MIME_BY_EXT: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
 
 interface SaveProjectBody {
   projectName: string;
@@ -134,7 +155,11 @@ export async function createServer(options: ServerOptions = {}): Promise<Fastify
       const zipRes = await exportModZip(project, rendered, previewPng, { allowDraftWithoutTextures });
 
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const outFolder = path.join(exportsDir, `${bundle.modFolderName}_${stamp}`);
+      const baseExportRoot =
+        options.allowCustomExportDir && req.body.targetDir && path.isAbsolute(req.body.targetDir)
+          ? path.resolve(req.body.targetDir)
+          : exportsDir;
+      const outFolder = path.join(baseExportRoot, `${bundle.modFolderName}_${stamp}`);
       await fs.mkdir(outFolder, { recursive: true });
 
       for (const [relPath, content] of bundle.files.entries()) {
@@ -189,14 +214,47 @@ export async function createServer(options: ServerOptions = {}): Promise<Fastify
     return { ok: true, defCount: snap.defs.length, sourceModId: snap.sourceModId };
   });
 
+  // Optional static SPA hosting for Electron / standalone desktop builds
+  if (options.webDistDir) {
+    const resolvedDist = path.resolve(options.webDistDir);
+    app.get('/*', async (req, reply) => {
+      const rawUrl = (req.url || '/').split('?')[0] || '/';
+      if (rawUrl.startsWith('/api/')) {
+        return reply.code(404).send({ error: 'API route not found' });
+      }
+      const cleanRel = rawUrl === '/' ? 'index.html' : decodeURIComponent(rawUrl).replace(/^\/+/, '');
+      const candidate = path.resolve(resolvedDist, cleanRel);
+      if (!candidate.startsWith(resolvedDist + path.sep) && candidate !== resolvedDist) {
+        return reply.code(403).send({ error: 'Forbidden' });
+      }
+      try {
+        const stat = await fs.stat(candidate);
+        if (stat.isFile()) {
+          const ext = path.extname(candidate).toLowerCase();
+          return reply.type(MIME_BY_EXT[ext] ?? 'application/octet-stream').send(await fs.readFile(candidate));
+        }
+      } catch {
+        // Fall back to index.html for SPA routes
+      }
+      const indexHtml = await fs.readFile(path.join(resolvedDist, 'index.html'));
+      return reply.type('text/html; charset=utf-8').send(indexHtml);
+    });
+  }
+
   return app;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain =
+  typeof import.meta !== 'undefined' &&
+  typeof import.meta.url === 'string' &&
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]!) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const port = Number(process.env.PORT ?? 4317);
-  const host = process.env.HOST ?? '127.0.0.1';
-  const app = await createServer();
-  await app.listen({ port, host });
-  console.log(`MechForge server listening on http://${host}:${port}`);
+  void (async () => {
+    const port = Number(process.env.PORT ?? 4317);
+    const host = process.env.HOST ?? '127.0.0.1';
+    const app = await createServer();
+    await app.listen({ port, host });
+    console.log(`MechForge server listening on http://${host}:${port}`);
+  })();
 }

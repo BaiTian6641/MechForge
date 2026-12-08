@@ -65,3 +65,12 @@
 - **状态**：已确认（Accepted）
 - **背景**：v0.1 把含 Base64 贴图的源工程与本机绝对路径清单直接打进了最终 Mod ZIP，导致体积翻倍、隐私泄露且中文文件名在 macOS 乱码。
 - **决策**：工程归档（`.rwforge.zip`）与玩家安装版 Mod（纯净目录 / UTF-8 ZIP）彻底分离；玩家版 Mod 严禁包含源工程、原始未切图底稿、本机路径、`.DS_Store` 或 `._*` 文件。
+
+---
+
+### ADR-009：采用 Electron + 进程内 Fastify/`sharp` 封装跨平台桌面端
+- **日期**：2026-12-08
+- **状态**：已确认（Accepted）
+- **背景**：Phase 6 需将 Web + Node.js 工作台封装为 macOS `.dmg` 与 Windows `.exe` 桌面应用，且需要无损高性能 PNG 处理（`sharp`）与原生目录选择/系统文件管理器打开能力。
+- **决策**：采用 **Electron 35 + `electron-builder` 26**（`contextIsolation: true` + `sandbox: true`），在主进程内通过 `esbuild` 打包内嵌 Fastify + `@mechforge/rimworld-core` 服务（动态 `127.0.0.1:0` 空闲端口）并仅将原生 `sharp` / `@img/*` 保留在 `app.asar.unpacked`，实现 Web 与桌面端 100% 共享同一套 UI、校验与导出管线，且移除外部 Google Fonts 依赖确保真正 100% 离线瞬启。
+
