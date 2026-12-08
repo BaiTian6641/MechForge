@@ -59,7 +59,7 @@ MechForge/
 
 | 模块 | 选型 | 选型依据 |
 | --- | --- | --- |
-| 包管理与 Monorepo | `pnpm` Workspaces + TypeScript (strict) | 安装快、工作区依赖清晰，macOS/Windows 行为一致 |
+| 包管理与 Monorepo | `npm workspaces`（Node.js 内置）+ TypeScript (strict) | 零额外全局工具，macOS/Windows 行为一致 |
 | 前端框架 | React 19 + Vite + TypeScript | 生态成熟、热更新极快，便于 Antigravity 内置浏览器高频交互测试 |
 | 状态管理与撤销栈 | Zustand + **操作命令/结构共享（资产 Blob 与 JSON 状态分离）** | 彻底修复 v0.1 每次改字段都序列化整份 Base64 贴图导致内存爆炸的缺陷 |
 | 画布与预览渲染 | HTML5 Canvas 2D + WebGL2（或 Canvas Pixel Shader） | 原生支持像素级 `CutoutComplex` 双色 Mask 模拟、选框切片、拖拽挂点与 1 格网格 |

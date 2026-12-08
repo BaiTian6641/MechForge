@@ -19,8 +19,8 @@
 
 ## 当前项目状态看板
 
-- **当前阶段**：`Phase 0 — 架构基线、规范调研与文档落盘`（已完成）
-- **下一阶段**：`Phase 1 — Monorepo 骨架搭建与 RimWorld 1.7 核心内核（rimworld-core）`
+- **当前阶段**：`Phase 2 — art-pipeline 切图重映射与图像处理引擎`（进行中）
+- **已完成阶段**：`Phase 0`（规范与文档）、`Phase 1`（Monorepo + `@mechforge/rimworld-core` 6 品类 1.7 内核）
 - **Git 追踪状态**：
   - 主分支：`main`
   - 远程仓库：`https://github.com/BaiTian6641/MechForge.git`（本地追踪，按需由用户决定推送时机）

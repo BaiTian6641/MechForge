@@ -9,8 +9,8 @@
 | 阶段 | 目标 | 核心产出 | 状态 |
 | --- | --- | --- | --- |
 | **Phase 0** | 审计基线、1.7 规范调研、Git 与文档体系落盘 | `.gitignore`、Git 基线、`docs/*` 完整规格与 ADR | ✅ 已完成 |
-| **Phase 1** | Monorepo 骨架 + `rimworld-core` 领域内核 | `pnpm` 工作区、6 品类 1.7 Schema、XML 生成、校验器、UTF-8 ZIP 导出、Vitest 回归 | ⬜ 待启动 |
-| **Phase 2** | `art-pipeline` 图像与切图重映射核心引擎 | 网格/连通域/自由切图、槽位映射、去底/裁边/基线对齐/镜像、Mask 染色算法 + 合成测试素材 | ⬜ 待启动 |
+| **Phase 1** | Monorepo 骨架 + `rimworld-core` 领域内核 | `npm workspaces` 工作区、6 品类 1.7 Schema、XML 生成、校验器、UTF-8 ZIP 导出、Vitest 回归 | ✅ 已完成 |
+| **Phase 2** | `art-pipeline` 图像与切图重映射核心引擎 | 网格/连通域/自由切图、槽位映射、去底/裁边/基线对齐/镜像、Mask 染色算法 + 合成测试素材 | 🔄 进行中 |
 | **Phase 3** | Web 工作室 MVP（切图重映射 + 预览 + 武器/建筑/物品全链路） | React+Vite 深色工业美学 UI、互动切图台、1 格实时染色预览、导出纯净 1.7 Mod ZIP（浏览器端到端实测） | ⬜ 待启动 |
 | **Phase 4** | 全品类补齐（服装多体型 + 机械体 Biotech + 动物）与多层挂点拖拽 | 服装 5 体型映射与轮廓叠影、机械体多阶段与孕育配方、动物多阶段、炮塔/武器交互拖拽 `offset`/`pivot` | ⬜ 待启动 |
 | **Phase 5** | Node.js 本地服务（`apps/server`）与进阶生产力 | 目录式工程持久化、`sharp` 高清批处理、Mask 画笔/魔棒、`About/Preview.png` 生成、离线 Catalog 快照导入、高级 XML 双向编辑 | ⬜ 待启动 |
@@ -28,17 +28,17 @@
 
 ---
 
-### Phase 1：Monorepo 骨架与 `packages/rimworld-core` 内核 ⬜
+### Phase 1：Monorepo 骨架与 `packages/rimworld-core` 内核 ✅
 **任务清单**：
-- [ ] 将原根目录 C#/WPF 文件整理归档至 `legacy/`（保留完整 git 历史与可查性）
-- [ ] 初始化 `pnpm-workspace.yaml`、根 `package.json`、`tsconfig.base.json`、Vitest 配置
-- [ ] 实现 `packages/rimworld-core`：
-  - [ ] RimWorld 1.7 原版核心字典（抽象父级、常用 `BodyDef`、`WorkTypeDef`、`ShaderTypeDef`、`StuffCategoryDef`、`ApparelLayerDef`、`BodyPartGroupDef`）
-  - [ ] 6 大品类数据模型与默认模板工厂（武器、服装、建筑、机械体、动物、物品）
-  - [ ] XML AST 生成与保序格式化器（支持轻量继承原版父级 + 完整节点覆写）
-  - [ ] 静态校验器（覆盖 [02-rimworld-1.7-spec.md](./02-rimworld-1.7-spec.md) 全部 V01–V08 规则，彻底修复 v0.1 缺图漏报）
-  - [ ] 纯净 Mod 目录树构建器与 UTF-8 ZIP 打包器（自动按品类计算 `modDependencies`，绝不硬编码 DMS2，过滤 `._*`/`.DS_Store`）
-- [ ] 编写完备的 Vitest 单元测试（覆盖全部 6 个品类的生成、校验正反例与 ZIP 解包验证）
+- [x] 将原根目录 C#/WPF 文件整理归档至 `legacy/`（保留完整 git 历史与可查性）
+- [x] 初始化 `npm workspaces`、根 `package.json`、`tsconfig.base.json`、Vitest 配置
+- [x] 实现 `packages/rimworld-core`：
+  - [x] RimWorld 1.7 原版核心字典（抽象父级、常用 `BodyDef`、`WorkTypeDef`、`ShaderTypeDef`、`StuffCategoryDef`、`ApparelLayerDef`、`BodyPartGroupDef`）
+  - [x] 6 大品类数据模型与默认模板工厂（武器、服装、建筑、机械体、动物、物品）
+  - [x] XML AST 生成与保序格式化器（支持轻量继承原版父级 + 完整节点覆写）
+  - [x] 静态校验器（覆盖 [02-rimworld-1.7-spec.md](./02-rimworld-1.7-spec.md) 全部 V01–V08 规则，彻底修复 v0.1 缺图漏报）
+  - [x] 纯净 Mod 目录树构建器与 UTF-8 ZIP 打包器（自动按品类计算 `modDependencies`，绝不硬编码 DMS2，过滤 `._*`/`.DS_Store`）
+- [x] 编写完备的 Vitest 单元测试（覆盖全部 6 个品类的生成、校验正反例与 ZIP 解包验证）
 
 **验收标准（DoD）**：
 - `pnpm test` 全部通过（0 警告、0 跳过）；

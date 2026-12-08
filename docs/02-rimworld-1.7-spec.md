@@ -144,7 +144,7 @@ RimWorld 1.5+ / 1.7 统一推荐使用 `<drawData>` 定义分方向偏移、缩�
 - **关键参数**：`equippedAngleOffset`（手持角度，画布可实时旋转调节）、`drawSize`、`statBases`（伤害/精度/冷却/市场价/质量）、`verbs`（射程/连发/预热/弹丸引用）、`tools`（近战挥击部位与伤害）、`costList` / `costStuffCount`、`recipeMaker`（工作台与前置研究）。
 
 ### 4.2 服装与装备（Apparel & Equipment）
-- **子类型**：躯干服装/护甲（`ApparelMakeableBase` / `ArmorMakeableBase`）、头盔/帽饰（`HatMakeableBase`）、背包/腰带功能装备（`ApparelNoQualityBase` + `renderUtilityAsPack`）。
+- **子类型**：躯干服装/护甲（`ApparelMakeableBase` / `ArmorMachineableBase`）、头盔/帽饰（`HatMakeableBase`）、背包/腰带功能装备（`ApparelNoQualityBase` + `renderUtilityAsPack`）。
 - **核心贴图槽位**：
   - `item.ground`（必填，地上掉落与图标，`Graphic_Single`，可选 `_m.png`）
   - `worn`（穿着贴图，取决于子类型）：
